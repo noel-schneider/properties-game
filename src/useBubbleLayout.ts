@@ -246,8 +246,13 @@ export function useBubbleLayout(
         setPoints(nodes.map((node) => ({ x: node.x, y: node.y })));
 
         if (prefersReducedMotion()) {
-            sim.tick(400);
-            hold(nodes, radii, shape);
+            // Held at every step, as the drawn version is. Held only at the
+            // end, whatever had wandered past a wall was folded back onto the
+            // same few spots along it, one bubble on top of another.
+            for (let step = 0; step < 400; step++) {
+                sim.tick();
+                hold(nodes, radii, shape);
+            }
             setPoints(nodes.map((node) => ({ x: node.x, y: node.y })));
             setSettled(true);
             return;

@@ -46,18 +46,20 @@ export function progressOf(concept: Concept, found: Solution[]): { done: number;
 }
 
 /**
- * What a concept could still be used for: open, and with two companions left
- * somewhere in the game to make a group with.
+ * What a concept could still be used for: open, and either with two companions
+ * left somewhere in the game to make a group with, or with a group already
+ * found for it to be dropped into.
  *
- * Not the same as open. A category of N concepts yields floor(N/3) groups and
- * strands the remainder, so a concept can be left holding a property that no
- * longer has two companions anywhere — open, and unusable. Counting those as
- * things left to find would send the player after them for nothing: measured
- * over three full games, a count of merely-open properties overstates what is
- * reachable fourteen percent of the time, by as much as three.
+ * The second half is what lets a game end. A category of N concepts yields
+ * floor(N/3) groups and strands the remainder, and dropping each of those into
+ * a group already found is the only move they have left. Leaving them out
+ * ticked them off as finished, which took the move away while the game went on
+ * waiting for it.
  */
 export function liveProperties(concept: Concept, found: Solution[], pool: Concept[]): string[] {
     return openProperties(concept, found).filter((property) => {
+        if (found.some((group) => group.property === property)) return true;
+
         const companions = pool.filter(
             (other) => other.name !== concept.name && openProperties(other, found).includes(property),
         );
@@ -68,8 +70,8 @@ export function liveProperties(concept: Concept, found: Solution[], pool: Concep
 /**
  * Whether a concept has nothing left that can ever be found.
  *
- * Not the same as finished: a concept holding only stranded properties is done
- * too, and leaving it full size among the live ones only crowds the board.
+ * Not the same as finished: a concept can hold a property that nobody is left
+ * to pair on and that no group was ever found for, and it is done too.
  */
 export function isSpent(concept: Concept, found: Solution[], pool: Concept[]): boolean {
     return liveProperties(concept, found, pool).length === 0;

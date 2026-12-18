@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { renderApp } from './test-utils';
 import userEvent from '@testing-library/user-event';
 import Form, { VERDICT_SECONDS } from './Form';
@@ -196,4 +196,38 @@ test('but only as the third arrives, not on every change after', () => {
 
   rerender(<Form selected={['bee', 'owl', 'turtle']} feedback="wrong" onSubmit={() => true} />);
   expect(box).not.toHaveFocus();
+});
+
+test('the same wrong answer, sent again after the verdict went, is answered again', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    renderApp(<Form selected={['a', 'b', 'c']} feedback="wrong" onSubmit={() => false} />);
+    const box = screen.getByRole('textbox');
+    act(() => { vi.advanceTimersByTime(VERDICT_SECONDS * 1000 + 100); });
+    expect(screen.getByRole('status')).toHaveTextContent('');
+
+    // Nothing typed is not an answer, and gets no reply.
+    fireEvent.submit(box);
+    expect(screen.getByRole('status')).toHaveTextContent('');
+
+    fireEvent.change(box, { target: { value: 'nope' } });
+    fireEvent.submit(box);
+    expect(screen.getByRole('status')).toHaveTextContent(/not a category/i);
+    expect(box.className).toMatch(/refused/);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('a concept dropped after the verdict went is answered too', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const { rerender } = renderApp(<Form selected={[]} feedback="correct" drops={1} onSubmit={() => true} />);
+    act(() => { vi.advanceTimersByTime(VERDICT_SECONDS * 1000 + 100); });
+
+    rerender(<Form selected={[]} feedback="correct" drops={2} onSubmit={() => true} />);
+    expect(screen.getByRole('status')).toHaveTextContent(/correct/i);
+  } finally {
+    vi.useRealTimers();
+  }
 });

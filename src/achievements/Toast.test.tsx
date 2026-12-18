@@ -38,3 +38,17 @@ test('nothing is rendered when nothing was unlocked', () => {
 
   expect(screen.queryByRole('alert')).toBeNull();
 });
+
+test('a game being played does not keep an announcement up', () => {
+  // The game hands down a new callback on every render, and the clock used to
+  // start again with each: somebody playing quickly never saw one leave.
+  const onDismiss = vi.fn();
+  const { rerender } = renderApp(<Toast unlocked={[firstLight]} onDismiss={() => {}} />);
+
+  for (let waited = 0; waited < TOAST_MS; waited += 1000) {
+    act(() => { vi.advanceTimersByTime(1000); });
+    rerender(<Toast unlocked={[firstLight]} onDismiss={(id) => onDismiss(id)} />);
+  }
+
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+});

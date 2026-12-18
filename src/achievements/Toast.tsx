@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import './Toast.css'
 import { useTranslator } from '../i18n'
 import type { Achievement } from './types'
@@ -14,10 +14,15 @@ function Announcement({ achievement, onDismiss }: { achievement: Achievement; on
     const { t, achievement: wording } = useTranslator();
     const { name, description } = wording(achievement.id);
 
+    // Held apart from the clock: the game hands down a new one on every render,
+    // and a clock that restarts with each never runs out while it is played.
+    const dismiss = useRef(onDismiss);
+    useEffect(() => { dismiss.current = onDismiss; }, [onDismiss]);
+
     useEffect(() => {
-        const timer = setTimeout(() => onDismiss(achievement.id), TOAST_MS);
+        const timer = setTimeout(() => dismiss.current(achievement.id), TOAST_MS);
         return () => clearTimeout(timer);
-    }, [achievement.id, onDismiss]);
+    }, [achievement.id]);
 
     return (
         <div className="toast" role="alert">

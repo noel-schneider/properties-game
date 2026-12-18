@@ -65,7 +65,7 @@ function Tutorial({ pool, muted, playFound, playReady, onDone }: TutorialProps) 
         return settled.correct;
     };
 
-    const dropInto = (index: number, concept: string) => {
+    const dropInto = ([index]: number[], concept: string) => {
         const settled = drop(tour, index, concept, concepts);
         if (settled.correct && !muted) playFound(1);
         setTour(settled.tour);

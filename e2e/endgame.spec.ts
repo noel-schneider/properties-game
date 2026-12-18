@@ -164,3 +164,67 @@ test('the end screen waits for the last concept to be placed', async ({ page }) 
   await expect(page.getByTestId('remaining')).toHaveText('0')
   await expect(page.getByRole('dialog', { name: /run complete/i })).toHaveCount(0)
 })
+
+test('the last concepts can be dragged home, and that ends the run', async ({ page }) => {
+  test.setTimeout(90_000)
+  // The game as it stands after the last trio, with every leftover to place.
+  // They used to be ticked off as finished, out of reach of the drag the game
+  // was waiting for, and this screen never came.
+  const trios: Group[] = wholeGame().map((g) => ({ ...g, concepts: g.concepts.slice(0, 3) }))
+  await page.goto('/')
+  await page.evaluate(
+    ({ key, found }) => {
+      localStorage.clear()
+      localStorage.setItem('properties-game:skip-intro', 'true')
+      localStorage.setItem('properties-game:support', 'asked')
+      localStorage.setItem(key, JSON.stringify(found))
+    },
+    { key: FOUND_KEY, found: trios },
+  )
+  await page.reload()
+  await boardSettled(page)
+  await expect(page.getByText('Drag the last ones into place')).toBeVisible()
+
+  const state = () => page.evaluate((key) => ({
+    found: JSON.parse(localStorage.getItem(key)!) as { property: string; concepts: string[] }[],
+    board: JSON.parse(localStorage.getItem('properties-game:board')!) as string[],
+  }), FOUND_KEY)
+  const middleOf = async (name: string) => {
+    const box = (await page.locator(`.bubble[aria-label="${name}"] > circle`).first().boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+
+  const leftovers = Object.entries(properties).flatMap(([name, props]) => props
+    .filter((property) => !trios.some((g) => g.property === property && g.concepts.includes(name)))
+    .map((property) => ({ name, property })))
+  expect(leftovers.length).toBeGreaterThan(0)
+
+  const isPlaced = async (name: string, property: string) =>
+    (await state()).found.some((g) => g.property === property && g.concepts.includes(name))
+
+  for (const { name, property } of leftovers) {
+    // Aimed again if it lands elsewhere: the board makes room after each drop,
+    // and a position read while it does is already out of date. A miss costs
+    // the game nothing, so trying again is what a player would do.
+    await expect(async () => {
+      if (await isPlaced(name, property)) return
+
+      const { found, board } = await state()
+      const group = found.find((g) => g.property === property && g.concepts.some((c) => board.includes(c)))!
+      const places = await Promise.all(group.concepts.filter((c) => board.includes(c)).map(middleOf))
+      const from = await middleOf(name)
+
+      await page.mouse.move(from.x, from.y)
+      await page.mouse.down()
+      await page.mouse.move(
+        places.reduce((sum, p) => sum + p.x, 0) / places.length,
+        places.reduce((sum, p) => sum + p.y, 0) / places.length,
+        { steps: 5 },
+      )
+      await page.mouse.up()
+      expect(await isPlaced(name, property), `${name} into ${property}`).toBe(true)
+    }).toPass({ timeout: 10_000 })
+  }
+
+  await expect(page.getByRole('dialog', { name: /run complete/i })).toBeVisible()
+})

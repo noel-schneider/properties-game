@@ -438,6 +438,7 @@
         "form.needThree": "First, pick 3 concepts",
         "form.needTwo": "Pick 2 more concepts",
         "form.needOne": "Pick 1 more concept",
+        "form.placing": "Drag the last ones into place",
         "tutorial.label": "Tutorial",
         "tutorial.step1": "Step 1 of 2",
         "tutorial.step2": "Step 2 of 2",
