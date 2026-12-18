@@ -71,7 +71,6 @@ export function formableGroups(
         .map(([property, names]) => ({ property, concepts: names.slice(0, GROUP_SIZE) }));
 }
 
-/** Concepts that could still be used for something, in a shuffled order. */
 /**
  * How hard the game is willing to be, this many finds in.
  *
@@ -92,10 +91,21 @@ export function ceilingFor(finds: number): Level {
 }
 
 /**
- * The concepts worth dealing, easiest first.
+ * How far chance can move a concept up or down the order of the deal.
  *
- * A preference, never a gate. The whole list is still returned, in the same
- * random order within each half, so everything downstream — the mark `refill`
+ * Without it the order was the same every game, and so were the boards: the
+ * turtle, easy through and through, was on ninety-nine openings in a hundred
+ * and four others on about sixty. At ten the turtle is on forty-two and nobody
+ * else reaches thirty, for two points off the easy share of the first dozen
+ * finds: seventy-seven percent rather than seventy-nine.
+ */
+const LUCK = 10;
+
+/**
+ * The concepts worth dealing, the easier ones likelier to come first.
+ *
+ * A preference, never a gate. The whole list is still returned, so everything
+ * downstream — the mark `refill`
  * aims at, the floor under `topUp` — behaves exactly as it did. What changes
  * is only which concepts get looked at first, and late in a game, when
  * nothing easy is left open, that is no change at all.
@@ -121,7 +131,11 @@ function stillUseful(pool: Concept[], found: Solution[], exclude: Set<string>): 
         return within.length - (open.length - within.length);
     };
 
-    return [...useful].sort((a, b) => reach(b) - reach(a));
+    // Drawn once per concept: a comparison that rolled its own dice would give
+    // the sort a different answer every time it asked.
+    const rank = new Map(useful.map((concept) => [concept, reach(concept) + Math.random() * LUCK]));
+
+    return [...useful].sort((a, b) => rank.get(b)! - rank.get(a)!);
 }
 
 /**

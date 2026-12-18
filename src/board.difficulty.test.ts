@@ -62,3 +62,30 @@ test('and a board late in a game is allowed to be hard', () => {
   // abstractions in front of a player who has earned them.
   expect(ceilingFor(40)).toBe('hard')
 })
+
+test('first boards are gentle without all being the same one', () => {
+  // Sorted strictly by difficulty, the turtle opened ninety-nine games in a
+  // hundred: the handful of concepts that are easy through and through came
+  // first every time. Easy has to be likely, not certain.
+  pinTheScatter()
+  const games = 200
+  const dealt = new Map<string, number>()
+  let easy = 0
+  let offered = 0
+
+  for (let game = 0; game < games; game++) {
+    const board = openingBoard(pool, WAYS_ON)
+    for (const name of board) dealt.set(name, (dealt.get(name) ?? 0) + 1)
+    for (const group of formableGroups(board, pool, [])) {
+      for (const name of group.concepts) {
+        offered++
+        if (levelOf(name, group.property) === 'easy') easy++
+      }
+    }
+  }
+
+  const [name, times] = [...dealt].sort((a, b) => b[1] - a[1])[0]
+  expect(times / games, name).toBeLessThan(0.55)
+  // Against fifty-five percent of the game as a whole.
+  expect(easy / offered).toBeGreaterThan(0.65)
+})
