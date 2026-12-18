@@ -177,6 +177,9 @@ test('the last concepts can be dragged home, and that ends the run', async ({ pa
       localStorage.clear()
       localStorage.setItem('properties-game:skip-intro', 'true')
       localStorage.setItem('properties-game:support', 'asked')
+      // Players never have it, and the bubbles that settle under it cannot be
+      // picked up.
+      localStorage.setItem('properties-game:dev-panel', 'false')
       localStorage.setItem(key, JSON.stringify(found))
     },
     { key: FOUND_KEY, found: trios },

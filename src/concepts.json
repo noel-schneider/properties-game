@@ -8,7 +8,8 @@
     "ant": [
         "insect",
         "animal",
-        "underground"
+        "underground",
+        "small"
     ],
     "apartment": [
         "shelter",
@@ -38,7 +39,8 @@
         "airborne",
         "insect",
         "animal",
-        "sound"
+        "sound",
+        "small"
     ],
     "bell": [
         "sound",
@@ -72,7 +74,8 @@
         "airborne",
         "insect",
         "animal",
-        "colors"
+        "colors",
+        "small"
     ],
     "cabin": [
         "shelter",
@@ -178,11 +181,13 @@
     ],
     "dice": [
         "small",
-        "object"
+        "object",
+        "game"
     ],
     "diving": [
         "outdoors",
-        "water"
+        "water",
+        "sport"
     ],
     "drum": [
         "music",
@@ -193,7 +198,8 @@
         "animal",
         "night",
         "airborne",
-        "light"
+        "light",
+        "insect"
     ],
     "football": [
         "game",
@@ -310,7 +316,8 @@
         "night",
         "astronomy",
         "white",
-        "light"
+        "light",
+        "space"
     ],
     "mountain": [
         "cold",
@@ -320,7 +327,8 @@
     "museum": [
         "building",
         "location",
-        "entertainment"
+        "entertainment",
+        "city"
     ],
     "necklace": [
         "accessory",
@@ -428,7 +436,8 @@
     "star": [
         "night",
         "astronomy",
-        "light"
+        "light",
+        "space"
     ],
     "storm": [
         "sound",
@@ -504,6 +513,7 @@
     "waterfall": [
         "water",
         "liquid",
-        "sound"
+        "sound",
+        "biome"
     ]
 }
