@@ -18,11 +18,15 @@ export const VERDICT_SECONDS = 5;
 interface FormProps {
     selected: string[];
     feedback: Feedback;
+    /** How many concepts have been dropped onto a group: each is an answer too. */
+    drops?: number;
+    /** No trio is left, only concepts to drag into the groups already found. */
+    placing?: boolean;
     /** Returns whether the guess was accepted, so the input only clears on a win. */
     onSubmit: (guess: string) => boolean;
 }
 
-function Form({ selected, feedback, onSubmit }: FormProps) {
+function Form({ selected, feedback, drops = 0, placing = false, onSubmit }: FormProps) {
 
     const { t } = useTranslator();
     const [inputValue, setInputValue] = React.useState("");
@@ -38,14 +42,16 @@ function Form({ selected, feedback, onSubmit }: FormProps) {
     const [attempts, setAttempts] = React.useState(0);
     const input = React.useRef<HTMLInputElement>(null);
 
-    // Each new verdict starts its own clock, and clears the one before it.
+    // Each new verdict starts its own clock, and clears the one before it. By
+    // the answer and not only by the verdict: two misses running are the same
+    // verdict twice, and the second was met with silence.
     React.useEffect(() => {
         setStale(false);
         if (feedback === 'none') return;
 
         const timer = setTimeout(() => setStale(true), VERDICT_SECONDS * 1000);
         return () => clearTimeout(timer);
-    }, [feedback]);
+    }, [feedback, attempts, drops]);
 
     const message: Record<Feedback, string> = {
         none: '',
@@ -107,8 +113,8 @@ function Form({ selected, feedback, onSubmit }: FormProps) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        setAttempts((sent) => sent + 1);
         if (!isSubmitEnabled) return;
+        setAttempts((sent) => sent + 1);
         if (onSubmit(inputValue)) setInputValue("");
     };
 
@@ -214,15 +220,17 @@ function Form({ selected, feedback, onSubmit }: FormProps) {
                      * are decoration.
                      */
                     <p className="pick-prompt" aria-live="polite">
-                        <span className="pick-prompt__text">{reminder}</span>
-                        <span className="pick-count" aria-hidden="true">
-                            {Array.from({ length: MIN_SELECTED_CONCEPTS }, (_, i) => (
-                                <span
-                                    key={i}
-                                    className={`pick-count__pip${i < selected.length ? ' pick-count__pip--lit' : ''}`}
-                                />
-                            ))}
-                        </span>
+                        <span className="pick-prompt__text">{placing ? t('form.placing') : reminder}</span>
+                        {!placing && (
+                            <span className="pick-count" aria-hidden="true">
+                                {Array.from({ length: MIN_SELECTED_CONCEPTS }, (_, i) => (
+                                    <span
+                                        key={i}
+                                        className={`pick-count__pip${i < selected.length ? ' pick-count__pip--lit' : ''}`}
+                                    />
+                                ))}
+                            </span>
+                        )}
                     </p>
                 )}
             </div>

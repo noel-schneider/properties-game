@@ -41,3 +41,13 @@ test('having nothing live is exactly what being spent means', () => {
     expect(liveProperties(concept, found, pool).length === 0).toBe(isSpent(concept, found, pool));
   }
 });
+
+test('a property with nobody to pair on, but a group to join, is still live', () => {
+  // The last of four: no trio can ever be made of it, and dropping it into the
+  // group already found is a move like any other.
+  const key: Concept = { name: 'key', properties: ['small'] };
+  const found: Solution[] = [{ property: 'small', concepts: ['ant', 'bee', 'coin'] }];
+
+  expect(liveProperties(key, found, [...pool, key])).toEqual(['small']);
+  expect(isSpent(key, found, [...pool, key])).toBe(false);
+});

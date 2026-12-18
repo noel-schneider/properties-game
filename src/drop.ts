@@ -8,6 +8,9 @@ import type { Point } from './useBubbleLayout'
  */
 export const DROP_REACH = 44;
 
+/** Two groups nearer than this to equally far are as good as on one spot. */
+const SAME_SPOT = 0.5;
+
 export interface DropTarget {
     /** Where this group sits in the found list. */
     index: number;
@@ -16,14 +19,20 @@ export interface DropTarget {
 }
 
 /**
- * Which found group a dragged concept is over, if any.
+ * Which found groups a dragged concept is over, if any.
+ *
+ * Nearly always one. Several when they sit on exactly the same spot, which
+ * happens whenever the same concepts were found for two categories — piano,
+ * guitar and violin are music and they are sound. Nothing the player can do
+ * with a pointer tells those apart, so none of them is dropped in favour of
+ * another.
  *
  * Measured from the group's middle out to its furthest member, so a sprawling
  * group is easier to hit than a tight one — which is right: a sprawling group
  * covers more of the board, and that is what the player is aiming at.
  */
-export function groupUnderPointer(point: Point, groups: DropTarget[]): number | null {
-    let best: { index: number; distance: number } | null = null;
+export function groupsUnderPointer(point: Point, groups: DropTarget[]): number[] {
+    let best: { indexes: number[]; distance: number } | null = null;
 
     for (const group of groups) {
         if (group.places.length === 0) continue;
@@ -36,8 +45,9 @@ export function groupUnderPointer(point: Point, groups: DropTarget[]): number | 
         const distance = Math.hypot(point.x - centre.x, point.y - centre.y);
 
         if (distance > extent + DROP_REACH) continue;
-        if (best === null || distance < best.distance) best = { index: group.index, distance };
+        if (best !== null && Math.abs(distance - best.distance) < SAME_SPOT) best.indexes.push(group.index);
+        else if (best === null || distance < best.distance) best = { indexes: [group.index], distance };
     }
 
-    return best?.index ?? null;
+    return best?.indexes ?? [];
 }

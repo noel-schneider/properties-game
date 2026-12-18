@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './Graph.css'
-import { useBubbleLayout, VIEW_HEIGHT, VIEW_WIDTH } from './useBubbleLayout'
+import { useBubbleLayout, useFrame, VIEW_WIDTH } from './useBubbleLayout'
+import type { Frame } from './useBubbleLayout'
 import type { Point, Tie } from './useBubbleLayout'
 import { useTranslator } from './i18n'
 import { donePropertiesOf, isSpent, liveProperties, progressOf } from './game'
-import { groupUnderPointer } from './drop'
+import { groupsUnderPointer } from './drop'
 import { spreadLabels } from './labels'
 import { aroundTheMiddle, fannedSides, pathOf } from './loops'
 import { arcDash, coloursEverything, huesFor, MARK_START, marksOf, ringRadius } from './reveal'
@@ -48,8 +49,12 @@ const ASIDE_WIDTH = 96;
  * ones still live. Put beside rather than inside because the dot is a third
  * of the size and nothing legible fits in it.
  */
-export function asideLabel(x: number, radius: number): { dx: number; anchor: 'start' | 'end' } {
-    const wall = VIEW_WIDTH / 2 - LABEL_MARGIN;
+export function asideLabel(
+    x: number,
+    radius: number,
+    frameWidth: number = VIEW_WIDTH,
+): { dx: number; anchor: 'start' | 'end' } {
+    const wall = frameWidth / 2 - LABEL_MARGIN;
     const fitsRight = x + radius + ASIDE_GAP + ASIDE_WIDTH <= wall;
 
     return fitsRight
@@ -112,10 +117,16 @@ interface GraphProps {
      */
     onClear?: () => void;
     /**
-     * Dropping a concept onto a category already found. The index is into
-     * `found`; whether it is a right answer is settled by the game, not here.
+     * The frame to use on a phone held upright, for a board that knows it
+     * holds only a handful of concepts and can draw them larger.
      */
-    onDropInto?: (index: number, name: string) => void;
+    upright?: Frame;
+    /**
+     * Dropping a concept onto a category already found. The indexes are into
+     * `found`, and there are several when groups share the spot; whether any
+     * is a right answer is settled by the game, not here.
+     */
+    onDropInto?: (indexes: number[], name: string) => void;
 }
 
 /**
@@ -168,7 +179,7 @@ interface Gesture {
     moved: boolean;
 }
 
-function Graph({ concepts, pool = concepts, selected, found, arriving = [], hinted = [], reveal = 'arcs', onToggle, onDropInto, onClear }: GraphProps) {
+function Graph({ concepts, pool = concepts, selected, found, arriving = [], hinted = [], reveal = 'arcs', onToggle, onDropInto, onClear, upright }: GraphProps) {
     const { concept: conceptName, property: propertyName, t } = useTranslator();
     const svg = useRef<SVGSVGElement>(null);
     const gesture = useRef<Gesture | null>(null);
@@ -217,7 +228,8 @@ function Graph({ concepts, pool = concepts, selected, found, arriving = [], hint
         [concepts, found, pool],
     );
 
-    const { points, settled, grab, dragTo, release } = useBubbleLayout(concepts, radii, ties);
+    const frame = useFrame(upright);
+    const { points, settled, grab, dragTo, release } = useBubbleLayout(concepts, radii, ties, frame);
 
     /**
      * The members of the group found last, so the board can answer back when
@@ -255,9 +267,9 @@ function Graph({ concepts, pool = concepts, selected, found, arriving = [], hint
         };
     }, [stirred]);
 
-    // Which found group the dragged bubble is currently over, if any.
-    const [over, setOver] = useState<number | null>(null);
-    const aimedAt = over === null ? null : found[over] ?? null;
+    // Which found groups the dragged bubble is currently over, if any.
+    const [over, setOver] = useState<number[]>([]);
+    const aimedAt = over.map((where) => found[where]).filter((group) => group !== undefined);
 
     /**
      * What a concept has been used for. Only found categories: a concept's
@@ -355,11 +367,11 @@ function Graph({ concepts, pool = concepts, selected, found, arriving = [], hint
         // the target only where the answer is right would give the answer away.
         const dragged = concepts[held.index]?.name;
         setOver(
-            groupUnderPointer(
+            groupsUnderPointer(
                 point,
                 live
                     .filter(({ group }) => !group.concepts.includes(dragged))
-                    .map(({ where, group }) => ({ index: where, places: group.concepts.map(at) })),
+                    .map(({ where, group }) => ({ index: where, places: placesOf(group.concepts) })),
             ),
         );
     };
@@ -379,8 +391,8 @@ function Graph({ concepts, pool = concepts, selected, found, arriving = [], hint
         }
 
         const target = over;
-        setOver(null);
-        if (target !== null && held.moved) {
+        setOver([]);
+        if (target.length > 0 && held.moved) {
             onDropInto?.(target, concepts[held.index].name);
         }
     };
@@ -540,7 +552,7 @@ function Graph({ concepts, pool = concepts, selected, found, arriving = [], hint
             ref={svg}
             className="graph"
             data-settled={settled}
-            viewBox={`${-VIEW_WIDTH / 2} ${-VIEW_HEIGHT / 2} ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+            viewBox={`${-frame.width / 2} ${-frame.height / 2} ${frame.width} ${frame.height}`}
             role="group"
             aria-label={t('graph.label')}
             data-idle={String(idle)}
@@ -665,7 +677,7 @@ function Graph({ concepts, pool = concepts, selected, found, arriving = [], hint
                 else if (kin.size > 0) classes.push('bubble--aside');
                 // Lit while a concept is held over their group, so the offer
                 // and the thing it is offering are read in one glance.
-                if (aimedAt?.concepts.includes(concept.name)) classes.push('bubble--target');
+                if (aimedAt.some((group) => group.concepts.includes(concept.name))) classes.push('bubble--target');
 
                 /*
                  * The drift, on a layer of its own around the bubble.
@@ -881,8 +893,8 @@ function Graph({ concepts, pool = concepts, selected, found, arriving = [], hint
               * board that must never be behind a bubble, since it is what the
               * player is reading while deciding whether to let go.
               */}
-            {aimedAt && (() => {
-                const places = aimedAt.concepts.map(at);
+            {aimedAt.length > 0 && (() => {
+                const places = placesOf(aimedAt[0].concepts);
                 const middle = {
                     x: places.reduce((sum, p) => sum + p.x, 0) / places.length,
                     y: places.reduce((sum, p) => sum + p.y, 0) / places.length,
@@ -890,7 +902,7 @@ function Graph({ concepts, pool = concepts, selected, found, arriving = [], hint
 
                 return (
                     <text className="drop-hint" x={middle.x} y={middle.y - 8} textAnchor="middle">
-                        {`${t('drop.add')} « ${propertyName(aimedAt.property)} »`}
+                        {`${t('drop.add')} ${[...new Set(aimedAt.map((group) => `« ${propertyName(group.property)} »`))].join(' / ')}`}
                     </text>
                 );
             })()}
@@ -945,7 +957,7 @@ function Graph({ concepts, pool = concepts, selected, found, arriving = [], hint
                 if (!done.has(concept.name)) return null;
 
                 const { x, y } = points[i] ?? { x: 0, y: 0 };
-                const aside = asideLabel(x, radii[i]);
+                const aside = asideLabel(x, radii[i], frame.width);
 
                 // Drawn outside the bubble groups, so these miss the reveal's
                 // dimming unless it is applied to them by hand — and then they

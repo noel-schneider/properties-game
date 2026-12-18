@@ -33,6 +33,44 @@
     cursor: var(--spark);
 }
 
+/*
+ * Beside the list of categories, never under it.
+ *
+ * The board had the whole width, and whatever drifted to its left edge ended
+ * up behind that list: out of sight, and out of reach of a click or a drag.
+ * At the end of a game that was a concept nobody could place. Kept clear from
+ * the first deal rather than from the first find, or the whole board would
+ * jump sideways at the moment a player gets something right. Only in the game
+ * itself: the tutorial has no scoreboard and no list. And not with the dev
+ * tools open, which send the list to the other side.
+ */
+@media (min-width: 701px) {
+    body:not(.dev-panel-open) .scoreboard ~ .graph {
+        width: calc(100% - 12.75rem);
+        margin-left: 12.75rem;
+    }
+}
+
+/*
+ * On a phone held upright: the room between the score and the answer box, and
+ * no more, so the board's upright frame fills it and nothing of it sits under
+ * the box.
+ */
+@media (max-width: 700px) and (orientation: portrait) {
+    .graph {
+        height: calc(100dvh - 18.5rem);
+        position: relative;
+        z-index: 1;
+        /* The whole board, not the bubbles alone: Chrome does not honour
+           touch-action on the shapes inside an SVG, only on the SVG itself,
+           so wherever the page is tall enough to scroll, a drag started on a
+           bubble was taken for a scroll and cancelled after its first move.
+           The board is the screen here; there is nothing under it to scroll
+           to. */
+        touch-action: none;
+    }
+}
+
 .bubble {
     cursor: var(--spark);
     /* The browser's own focus ring lands as a blue rectangle around the whole
@@ -208,8 +246,8 @@
 /*
  * The name of a spent concept, set beside its dot.
  *
- * Kept readable but plainly secondary: nothing shrunken can join another
- * group, whatever its progress says, so a name that looked like a target
+ * Kept readable but plainly secondary: nothing shrunken has anything left
+ * to join, so a name that looked like a target
  * would send the player after it for nothing. It is there to remind them
  * which categories are in play.
  */

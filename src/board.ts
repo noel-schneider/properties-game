@@ -150,7 +150,54 @@ export function topUp(board: string[], pool: Concept[], found: Solution[]): stri
     return trim(next, byName, found, pool);
 }
 
-/** Drops the finished concepts that have been sitting there longest. */
+/**
+ * The categories that are found, and that somebody could still be dropped into.
+ *
+ * Each needs a member of one of its groups on the board, or there is nowhere
+ * to drop anything.
+ */
+function stillJoinable(pool: Concept[], found: Solution[]): Set<string> {
+    const named = new Set(found.map((group) => group.property));
+    return new Set(
+        pool.flatMap((concept) => openProperties(concept, found)).filter((property) => named.has(property)),
+    );
+}
+
+/** Everyone who has been placed in a category, whichever of its groups they are in. */
+function membersOf(property: string, found: Solution[]): string[] {
+    return found.filter((group) => group.property === property).flatMap((group) => group.concepts);
+}
+
+/**
+ * Puts back whatever a board needs before it can be played to the end.
+ *
+ * For a board read from storage. A game left at its last trio by an earlier
+ * version was saved without some of the concepts still to place, or without
+ * any of the groups they belong in. A board that has what it needs is handed
+ * back as it was.
+ */
+export function mend(board: string[], pool: Concept[], found: Solution[]): string[] {
+    const next = new Set(board);
+
+    if (formableGroups(board, pool, found).length === 0) {
+        for (const concept of pool) {
+            if (!isSpent(concept, found, pool)) next.add(concept.name);
+        }
+    }
+    for (const property of stillJoinable(pool, found)) {
+        const members = membersOf(property, found);
+        if (!members.some((name) => next.has(name))) next.add(members[0]);
+    }
+
+    return [...next];
+}
+
+/**
+ * Drops the finished concepts that have been sitting there longest.
+ *
+ * Except one that is the last of its category on the board while somebody can
+ * still be dropped into that category: the group would leave with it.
+ */
 function trim(
     board: string[],
     byName: Map<string, Concept>,
@@ -163,8 +210,22 @@ function trim(
     });
     if (finished.length <= FINISHED_KEPT) return board;
 
-    const leaving = new Set(finished.slice(0, finished.length - FINISHED_KEPT));
-    return board.filter((name) => !leaving.has(name));
+    const joinable = [...stillJoinable(pool, found)].map((property) => membersOf(property, found));
+    const staying = new Set(board);
+    let spare = finished.length - FINISHED_KEPT;
+
+    for (const name of finished) {
+        if (spare === 0) break;
+
+        staying.delete(name);
+        const strands = joinable.some(
+            (members) => members.includes(name) && !members.some((member) => staying.has(member)),
+        );
+        if (strands) staying.add(name);
+        else spare--;
+    }
+
+    return board.filter((name) => staying.has(name));
 }
 
 /**

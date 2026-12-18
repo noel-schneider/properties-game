@@ -40,7 +40,7 @@ import type { Reveal } from "./reveal";
 import { HINT_SHOWN, hintPair } from "./hints";
 import type { RunTally } from "./achievements/storage";
 import { CATALOGUE } from "./achievements";
-import { formableGroups, isExhausted, openingBoard, refill, topUp, waysWanted } from "./board";
+import { formableGroups, isExhausted, mend, openingBoard, refill, topUp, waysWanted } from "./board";
 import { getAllConcepts } from "./concepts";
 import { countFinds, isFinished, isSpent } from "./game";
 import { propertyTally } from "./properties";
@@ -106,7 +106,7 @@ function App({
         // it handed back a different set of concepts every time — and somebody
         // stuck on a hard board could refresh their way out of it.
         const kept = loadBoard().filter((name) => byName.has(name));
-        if (kept.length > 0) return kept;
+        if (kept.length > 0) return mend(kept, pool, loadFound());
 
         const stored = loadFound();
         return stored.length > 0
@@ -120,6 +120,8 @@ function App({
 
     const [selected, setSelected] = useState<string[]>([]);
     const [feedback, setFeedback] = useState<Feedback>('none');
+    // Counted so two drops running with the same verdict are answered twice.
+    const [drops, setDrops] = useState(0);
     const [announcing, setAnnouncing] = useState<Achievement[]>([]);
     const [dismissedEnd, setDismissedEnd] = useState(false);
 
@@ -389,12 +391,14 @@ function App({
      * costs. Offering the target only where the answer is right would hand the
      * player the answer with the gesture.
      */
-    const dropInto = (index: number, name: string) => {
-        const group = found[index];
+    const dropInto = (indexes: number[], name: string) => {
         const concept = byName.get(name);
-        if (!group || !concept) return;
+        if (!concept || indexes.length === 0) return;
 
-        if (!canJoin(concept, group, found)) {
+        setDrops((made) => made + 1);
+        // Several groups on one spot were all aimed at: any of them will do.
+        const index = indexes.find((i) => canJoin(concept, found[i], found));
+        if (index === undefined) {
             bumpTally({ wrong: tally.current.wrong + 1 });
             record({
                 type: 'guess', at: Date.now(), correct: false,
@@ -407,7 +411,7 @@ function App({
         const next = joinGroup(found, index, name);
         bumpTally({ correct: tally.current.correct + 1 });
         record({
-            type: 'guess', at: Date.now(), correct: true, property: group.property,
+            type: 'guess', at: Date.now(), correct: true, property: found[index].property,
             exactName: false, selection: [name], groupSize: next[index].concepts.length,
         });
         if (!muted) playFound(progress.current!.session.streak);
@@ -604,7 +608,7 @@ function App({
           ) : (
               <>
                   <Graph concepts={concepts} pool={pool} selected={selected} found={found} arriving={arriving} hinted={hinted} reveal={reveal} onToggle={toggleConcept} onDropInto={dropInto} onClear={clearSelection} />
-                  <Form selected={selected} feedback={feedback} onSubmit={submitGuess} />
+                  <Form selected={selected} feedback={feedback} drops={drops} placing={left === 0 && !exhausted} onSubmit={submitGuess} />
               </>
           )}
           <div className="corner corner--bottom-left">
