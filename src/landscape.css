@@ -94,11 +94,14 @@
         max-height: calc(100dvh - 1rem);
     }
 
+    /* In the column, between the controls and the answer box. */
     .toast-stack {
-        top: auto;
-        bottom: 0.5rem;
-        left: 0.5rem;
-        right: auto;
+        top: 6.75rem;
+        bottom: auto;
+        left: auto;
+        right: 0.5rem;
+        width: calc(var(--side) - 1rem);
+        flex-wrap: wrap;
     }
 
     .sound-note,
