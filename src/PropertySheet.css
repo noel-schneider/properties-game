@@ -97,23 +97,42 @@ body.dev-panel-open .sheet {
     opacity: 0.8;
 }
 
+/* Only where there is no column for the list to stand in. */
+.sheet-toggle {
+    display: none;
+}
+
 /*
- * On a phone the board has the whole width and cannot spare a column, so this
- * becomes a short list in the corner rather than a tall one: the last few
- * found, with the rest a scroll away.
+ * On a phone, upright or on its side, the board has the whole screen. The list
+ * waits behind a button opposite the achievements, and lies over the board
+ * while it is open.
  */
-@media (max-width: 700px) {
-    .sheet {
-        top: 6.75rem;
+@media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
+    .sheet-toggle {
+        position: fixed;
         left: 0.75rem;
-        width: 7.5rem;
-        max-height: 30vh;
-        /* Under the board rather than over it: the board fills the screen
-           here, and a list lying over a bubble leaves it out of reach. */
-        z-index: 0;
+        bottom: 2.75rem;
+        z-index: 9000;
+        display: inline-flex;
+    }
+
+    .sheet {
+        display: none;
+    }
+
+    .sheet--open {
+        top: auto;
+        bottom: 6rem;
+        left: 0.75rem;
+        width: 13rem;
+        max-height: 55dvh;
+        z-index: 10002;
+        background: var(--water-deep);
+        display: flex;
+        pointer-events: auto;
     }
 
     .sheet__row {
-        font-size: 0.68rem;
+        font-size: 0.85rem;
     }
 }

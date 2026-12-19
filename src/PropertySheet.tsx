@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import './PropertySheet.css'
 import { useTranslator } from './i18n'
 import type { PropertyRow } from './properties'
@@ -18,9 +19,25 @@ interface Props {
  * So it moved rather than merely opening: a narrow column down the left, out
  * of the board's way, quiet enough to be glanced at and never read. Nothing in
  * it can be clicked, because nothing in it does anything.
+ *
+ * A phone has no column to spare, and the list lay under the bubbles there,
+ * where it could not be read. So on a phone, and only there, it is behind a
+ * button; which of the two is shown is the stylesheet's business.
  */
 function PropertySheet({ rows }: Props) {
     const { t, property: propertyName } = useTranslator();
+
+    const [open, setOpen] = useState(false);
+
+    // Open, it lies over the board: a touch anywhere else puts it away.
+    useEffect(() => {
+        if (!open) return;
+        const onPointerDown = (event: PointerEvent) => {
+            if (!(event.target as Element).closest?.('.sheet, .sheet-toggle')) setOpen(false);
+        };
+        document.addEventListener('pointerdown', onPointerDown);
+        return () => document.removeEventListener('pointerdown', onPointerDown);
+    }, [open]);
 
     // Nothing found yet. An empty box in the corner of a board is furniture.
     if (rows.length === 0) return null;
@@ -28,7 +45,16 @@ function PropertySheet({ rows }: Props) {
     const done = rows.filter((row) => row.complete).length;
 
     return (
-        <aside className="sheet" aria-label={t('score.properties')}>
+        <>
+        <button
+            type="button"
+            className={open ? 'control control--on sheet-toggle' : 'control sheet-toggle'}
+            aria-expanded={open}
+            onClick={() => setOpen((shown) => !shown)}
+        >
+            {t('score.properties')} <span className="control__count">{done} / {rows.length}</span>
+        </button>
+        <aside className={open ? 'sheet sheet--open' : 'sheet'} aria-label={t('score.properties')}>
             <p className="sheet__heading">
                 {t('score.properties')}{' '}
                 <span data-testid="properties-done" className="sheet__tally">
@@ -44,6 +70,7 @@ function PropertySheet({ rows }: Props) {
                 ))}
             </ul>
         </aside>
+        </>
     );
 }
 

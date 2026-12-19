@@ -44,7 +44,7 @@
  * itself: the tutorial has no scoreboard and no list. And not with the dev
  * tools open, which send the list to the other side.
  */
-@media (min-width: 701px) {
+@media (min-width: 701px) and (min-height: 501px), (min-width: 701px) and (orientation: portrait) {
     body:not(.dev-panel-open) .scoreboard ~ .graph {
         width: calc(100% - 12.75rem);
         margin-left: 12.75rem;
@@ -58,7 +58,7 @@
  */
 @media (max-width: 700px) and (orientation: portrait) {
     .graph {
-        height: calc(100dvh - 18.5rem);
+        height: calc(100dvh - 19.25rem);
         position: relative;
         z-index: 1;
         /* The whole board, not the bubbles alone: Chrome does not honour

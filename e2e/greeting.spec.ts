@@ -5,7 +5,7 @@ import { BASE_URL } from './server'
 // Every other spec skips the arrival cards, seeded in the config. This one
 // arrives as a player who has been before: past the first-visit tutorial,
 // which takes the card's place on that one visit (tutorial.spec.ts), and
-// greeted by the card on every visit after.
+// greeted by the card the first time after it.
 test.use({
   storageState: {
     cookies: [],
@@ -13,7 +13,7 @@ test.use({
   },
 })
 
-test('every arrival is shown how to play', async ({ page }) => {
+test('a player who has never seen the rules is shown them, once', async ({ page }) => {
   await page.goto('/')
 
   const sheet = page.getByRole('dialog')
@@ -35,10 +35,10 @@ test('every arrival is shown how to play', async ({ page }) => {
   await page.getByRole('button', { name: 'Got it' }).click()
   await expect(sheet).toBeHidden()
 
-  // And again next time: nothing is remembered between visits, because
-  // somebody coming back after a week has forgotten the gestures too.
+  // And not again next time.
   await page.reload()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.locator('.bubble').first()).toBeVisible()
+  await expect(page.getByRole('dialog')).toBeHidden()
 })
 
 test('and the panel still answers the question mark afterwards', async ({ page }) => {

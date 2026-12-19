@@ -1,4 +1,6 @@
-import { formableGroups, topUp } from './board'
+import { formableGroups, IN_PLAY_KEPT, openingBoard, topUp, WAYS_ON } from './board'
+import { isSpent } from './game'
+import { pinTheScatter } from './test-utils'
 import { getAllConcepts } from './concepts'
 import type { Solution } from './hand'
 import type { Concept } from './types'
@@ -77,4 +79,35 @@ test('the board keeps something to do, one find at a time, to the end of the gam
   }
 
   expect(found.length).toBeGreaterThan(90);
+});
+
+test('the board stops filling up with concepts still in play', () => {
+  // It climbed to forty-five on average, and a turn was spent hunting through
+  // bubbles. A little over the mark is allowed: a concept is still dealt when
+  // the moves run low.
+  pinTheScatter();
+  const byName = new Map(pool.map((concept) => [concept.name, concept]));
+  let total = 0;
+  let turns = 0;
+
+  for (let game = 0; game < 5; game++) {
+    let board = openingBoard(pool, WAYS_ON);
+    let found: Solution[] = [];
+    for (let [group] = formableGroups(board, pool, found); group; [group] = formableGroups(board, pool, found)) {
+      total += board.filter((name) => !isSpent(byName.get(name)!, found, pool)).length;
+      turns++;
+      found = [...found, group];
+      board = topUp(board, pool, found);
+    }
+  }
+  vi.restoreAllMocks();
+
+  expect(total / turns).toBeLessThan(IN_PLAY_KEPT + 10);
+});
+
+test('a crowded board with moves on it is left alone', () => {
+  const crowd: Concept[] = Array.from({ length: 30 }, (_, i) => ({ name: `c${i}`, properties: [`p${i % 5}`, 'q'] }));
+  const board = crowd.slice(0, 20).map((concept) => concept.name);
+
+  expect(topUp(board, crowd, [])).toEqual(board);
 });

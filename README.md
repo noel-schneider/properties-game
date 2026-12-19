@@ -9,8 +9,9 @@ three are tied together on the board, and one more concept is dealt in.
 The catch is that every concept has several categories. A crocodile is a
 reptile, an animal, a danger and a creature of the water, and each of those can
 only be used once by that crocodile. So a concept you have already used comes
-back, waiting for different company. The game is over when all hundred of them
-have given everything they have.
+back, waiting for different company. The whole game is over when all hundred of
+them have given everything they have — and a short one, which is what a new
+player starts on, after twelve finds. The two are saved apart.
 
 Play it: https://properties.noel-schneider.eu
 
@@ -28,7 +29,9 @@ Play it: https://properties.noel-schneider.eu
 - **Click the empty board** — or press Escape — to put a whole selection back.
 - **Ask for a hint** when you are stuck: two concepts that go together light up,
   and naming what they share is left to you. Nothing is ever volunteered.
-- **The categories you have named** are listed down the left for the whole game.
+- **The categories you have named** are listed down the left for the whole game,
+  or behind a button on a phone.
+- **Start over** is also where you change between a short game and the whole one.
 
 Nothing is sent anywhere. What you have found, the board you left, your
 achievements and your settings live in your browser's local storage, and

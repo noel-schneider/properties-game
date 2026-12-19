@@ -4,6 +4,8 @@ import { useTranslator } from './i18n'
 interface ScoreboardProps {
     /** Answers got right: a group found, or a concept added to one. */
     finds: number;
+    /** How many finds end this game, when it is a short one. */
+    goal?: number;
     /** Concepts in the whole game with nothing left to find. */
     finished: number;
     /** Every concept in the game, which does not move while the board does. */
@@ -19,7 +21,7 @@ interface ScoreboardProps {
  * own column down the left now, open for the whole game, and the count that
  * used to live here went with them rather than being said twice.
  */
-function Scoreboard({ finds, finished, total, remaining }: ScoreboardProps) {
+function Scoreboard({ finds, goal, finished, total, remaining }: ScoreboardProps) {
     const { t } = useTranslator();
 
     return (
@@ -33,11 +35,15 @@ function Scoreboard({ finds, finished, total, remaining }: ScoreboardProps) {
                   * now another, with nothing in between.
                   */}
                 <span key={finds} data-testid="found" className="scoreboard__value">{finds}</span>
+                {goal !== undefined && <span data-testid="goal"> / {goal}</span>}
             </p>
-            <p className="scoreboard__item">
-                {t('score.finished')}{' '}
-                <span key={finished} data-testid="finished" className="scoreboard__value">{finished} / {total}</span>
-            </p>
+            {/* Against a hundred concepts, which a short game never comes near. */}
+            {goal === undefined && (
+                <p className="scoreboard__item">
+                    {t('score.finished')}{' '}
+                    <span key={finished} data-testid="finished" className="scoreboard__value">{finished} / {total}</span>
+                </p>
+            )}
             <p className="scoreboard__item">
                 {t('score.remaining')}{' '}
                 <span key={remaining} data-testid="remaining" className="scoreboard__value">{remaining}</span>
