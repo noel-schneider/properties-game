@@ -176,6 +176,22 @@ export function refill(
 }
 
 /**
+ * How many concepts still in play a board may hold before finds stop adding
+ * to it.
+ *
+ * One dealt for every find and none ever taken away had the board climbing to
+ * forty-five in play, and a turn was spent hunting through bubbles rather than
+ * thinking about them. Past this many, a concept is only dealt when the moves
+ * are running low. Measured over forty games, that settles at twenty-two in
+ * play with about four trios among them, and all but the last stretch of a
+ * game keeps more than one.
+ */
+export const IN_PLAY_KEPT = 16;
+
+/** The moves a crowded board must still offer before it is left alone. */
+const WAYS_KEPT = 4;
+
+/**
  * Deals one concept in, because something was just found.
  *
  * One, every time, visibly: a find that changes nothing on the board gives a
@@ -190,22 +206,33 @@ export function refill(
  * for the find, and then as many as it takes to leave at least one move on the
  * board. The floor is almost never reached; when it is, it is the difference
  * between a game and a wall.
+ *
+ * And a ceiling over it. See `IN_PLAY_KEPT`.
  */
 export function topUp(board: string[], pool: Concept[], found: Solution[]): string[] {
     const byName = new Map(pool.map((concept) => [concept.name, concept]));
     const next = [...board];
-    const present = new Set(next);
-    let dealt = 0;
+    const ways = (names: string[]) => formableGroups(names, pool, found).length;
+
+    const inPlay = next.filter((name) => {
+        const concept = byName.get(name);
+        return concept && !isSpent(concept, found, pool);
+    }).length;
+    const crowded = inPlay >= IN_PLAY_KEPT;
+    if (crowded && ways(next) >= WAYS_KEPT) return trim(next, byName, found, pool);
+
+    const useful = stillUseful(pool, found, new Set(next));
+    // On a crowded board the one dealt has to earn its place, so whoever opens
+    // the most is looked at first. Elsewhere the draw decides.
+    const gain = new Map(useful.map((concept) => [concept, crowded ? ways([...next, concept.name]) : 0]));
+    useful.sort((a, b) => gain.get(b)! - gain.get(a)!);
 
     // Walked once, and no further: late in a game there may be nothing useful
     // left at all, and the answer then is the board as it stands rather than a
     // search for a move that does not exist.
-    for (const concept of stillUseful(pool, found, present)) {
-        if (dealt >= 1 && formableGroups(next, pool, found).length > 0) break;
-
+    for (const [dealt, concept] of useful.entries()) {
+        if (dealt >= 1 && ways(next) > 0) break;
         next.push(concept.name);
-        present.add(concept.name);
-        dealt++;
     }
 
     return trim(next, byName, found, pool);
