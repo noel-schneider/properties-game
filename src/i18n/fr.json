@@ -188,7 +188,9 @@
             "gros",
             "grande",
             "immense",
-            "énorme"
+            "énorme",
+            "grosse",
+            "géant"
         ],
         "biome": [
             "biome",
@@ -199,7 +201,8 @@
         "building": [
             "construction",
             "édifice",
-            "architecture"
+            "architecture",
+            "immeuble"
         ],
         "city": [
             "urbain",
@@ -212,13 +215,15 @@
             "glace",
             "hiver",
             "frais",
-            "polaire"
+            "polaire",
+            "froide"
         ],
         "colors": [
             "multicolores",
             "plusieurs couleurs",
             "coloré",
-            "bariolé"
+            "bariolé",
+            "couleur"
         ],
         "communication": [
             "message",
@@ -246,7 +251,8 @@
             "comestible",
             "manger",
             "repas",
-            "cuisine"
+            "cuisine",
+            "bouffe"
         ],
         "game": [
             "jouer",
@@ -304,7 +310,9 @@
         ],
         "music": [
             "musical",
-            "mélodie"
+            "mélodie",
+            "instrument",
+            "instrument de musique"
         ],
         "night": [
             "nocturne",
@@ -320,7 +328,8 @@
             "plein air",
             "activité de plein air",
             "dehors",
-            "extérieur"
+            "extérieur",
+            "en plein air"
         ],
         "oven": [
             "cuit au four",
@@ -348,7 +357,10 @@
         "shelter": [
             "refuge",
             "protection",
-            "couvert"
+            "couvert",
+            "maison",
+            "habitation",
+            "logement"
         ],
         "small": [
             "minuscule",
@@ -382,7 +394,8 @@
         "technology": [
             "techno",
             "high tech",
-            "technique"
+            "technique",
+            "électronique"
         ],
         "time": [
             "heure",
@@ -416,7 +429,8 @@
             "temps qu'il fait",
             "climat",
             "intempéries",
-            "météorologie"
+            "météorologie",
+            "temps"
         ],
         "white": [
             "blancheur",

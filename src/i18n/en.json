@@ -188,7 +188,8 @@
             "large",
             "huge",
             "enormous",
-            "vast"
+            "vast",
+            "giant"
         ],
         "biome": [
             "nature",
@@ -308,7 +309,9 @@
         "music": [
             "musical",
             "melody",
-            "playing music"
+            "playing music",
+            "instrument",
+            "musical instrument"
         ],
         "night": [
             "nighttime",
@@ -354,7 +357,10 @@
         "shelter": [
             "refuge",
             "protection",
-            "cover"
+            "cover",
+            "home",
+            "house",
+            "housing"
         ],
         "small": [
             "tiny",
@@ -386,7 +392,8 @@
         "technology": [
             "tech",
             "high tech",
-            "modern tech"
+            "modern tech",
+            "electronics"
         ],
         "time": [
             "timekeeping",

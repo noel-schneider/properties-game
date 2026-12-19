@@ -2,6 +2,7 @@ import en from './en.json'
 import fr from './fr.json'
 import { CATALOGUE } from '../achievements/catalogue'
 import { getAllConcepts } from '../concepts'
+import { normalizeAnswer } from '../guess'
 
 const languages = { en, fr };
 const concepts = getAllConcepts();
@@ -87,28 +88,32 @@ test('each language accepts wordings the other does not', () => {
   }
 });
 
-/** The same folding the game applies to an answer before comparing it. */
-function fold(text: string): string {
-  const base = text
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .replace(/\s+/g, ' ');
-  return base.endsWith('s') ? base.slice(0, -1) : base;
-}
+/**
+ * One word that really does name two categories: "temps" is the weather and it
+ * is time. Safe only because no concept is both, which is checked below, so
+ * the three on the table always say which was meant.
+ */
+const SAME_WORD = new Set(['weather/time']);
+
+test('a word shared by two categories never has to choose between them', () => {
+  for (const pair of SAME_WORD) {
+    const [one, other] = pair.split('/');
+    const both = concepts.filter((c) => c.properties.includes(one) && c.properties.includes(other));
+    expect(both, pair).toEqual([]);
+  }
+});
 
 describe.each(Object.entries(languages))('%s wordings', (_name, locale) => {
   test('no category answers to the name of another', () => {
     // Otherwise a player naming one category is credited with a different one.
     // This is what made 'sound' unusable while music still accepted it.
-    const named = new Map(Object.entries(locale.properties).map(([id, label]) => [fold(label), id]));
+    const named = new Map(Object.entries(locale.properties).map(([id, label]) => [normalizeAnswer(label), id]));
 
     const stolen: string[] = [];
     for (const [id, aliases] of Object.entries(locale.aliases)) {
       for (const alias of aliases as string[]) {
-        const owner = named.get(fold(alias));
-        if (owner && owner !== id) stolen.push(`${id} answers to "${alias}", the name of ${owner}`);
+        const owner = named.get(normalizeAnswer(alias));
+        if (owner && owner !== id && !SAME_WORD.has(`${id}/${owner}`)) stolen.push(`${id} answers to "${alias}", the name of ${owner}`);
       }
     }
 
@@ -126,8 +131,8 @@ test('every category answers to its own id in English', () => {
   for (const id of properties) {
     const label = (en.properties as Record<string, string>)[id];
     const aliases = (en.aliases as Record<string, string[]>)[id] ?? [];
-    const accepted = new Set([label, ...aliases].map(fold));
-    if (!accepted.has(fold(id))) refused.push(id);
+    const accepted = new Set([label, ...aliases].map(normalizeAnswer));
+    if (!accepted.has(normalizeAnswer(id))) refused.push(id);
   }
 
   expect(refused).toEqual([]);
