@@ -201,3 +201,49 @@ test.describe('on its side', () => {
     })
   }
 })
+
+/**
+ * An achievement is announced the moment a group is found, which is when the
+ * next three are being looked for. It used to lie over the bubbles for four
+ * seconds and take the taps meant for them.
+ */
+test.describe('an achievement leaves the board alone', () => {
+  for (const [width, height] of [[390, 844], [375, 667], [360, 640], [844, 390], [667, 375], [740, 360]]) {
+    test(`at ${width} by ${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto('/')
+      await clearGame(page)
+      await page.evaluate(() => localStorage.setItem('properties-game:dev-panel', 'false'))
+      await page.reload()
+      await boardSettled(page)
+      await page.evaluate(() => document.fonts.ready)
+      for (const name of ['ant', 'bee', 'ladybug']) await page.locator(`.bubble[aria-label="${name}"]`).tap()
+      await page.locator('.input').fill('insect')
+      await page.getByRole('button', { name: 'Submit' }).tap()
+
+      // Measured in one go, and where it comes to rest: it leaves by itself.
+      const toast = page.locator('.toast').first()
+      await expect(toast).toBeVisible()
+      const seen = await toast.evaluate(async (element) => {
+        await Promise.all(element.getAnimations().map((animation) => animation.finished))
+        const box = (e: Element) => {
+          const { x, y, width, height } = e.getBoundingClientRect()
+          return { x, y, width, height }
+        }
+        const at = box(element)
+        return {
+          at,
+          others: ['.graph', '.input-container', '.corner--top-right > *', '.corner--bottom-right > *', '.sheet-toggle']
+            .flatMap((selector) => [...document.querySelectorAll(selector)].map((e) => ({ selector, box: box(e) }))),
+          takesTaps: element.contains(document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2)),
+        }
+      })
+
+      for (const other of seen.others) expect(overlap(seen.at, other.box), `over ${other.selector}`).toBe(false)
+      expect(seen.takesTaps, 'takes the taps').toBe(false)
+      expect(seen.at.x).toBeGreaterThanOrEqual(0)
+      expect(seen.at.x + seen.at.width).toBeLessThanOrEqual(width)
+      expect(seen.at.y + seen.at.height).toBeLessThanOrEqual(height)
+    })
+  }
+})

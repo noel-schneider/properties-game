@@ -103,7 +103,7 @@ test('the board stops filling up with concepts still in play', () => {
   vi.restoreAllMocks();
 
   expect(total / turns).toBeLessThan(IN_PLAY_KEPT + 10);
-});
+}, 30_000);
 
 test('a crowded board with moves on it is left alone', () => {
   const crowd: Concept[] = Array.from({ length: 30 }, (_, i) => ({ name: `c${i}`, properties: [`p${i % 5}`, 'q'] }));

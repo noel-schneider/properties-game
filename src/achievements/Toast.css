@@ -5,7 +5,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  z-index: 10000;
+  /* Over the corners, whose button used to cover the end of the sentence. */
+  z-index: 10002;
+  /* Nothing in it is there to be pressed, so a press goes to what is under. */
+  pointer-events: none;
 }
 
 .toast {
@@ -71,27 +74,46 @@
 }
 
 /*
- * On a phone the bottom of the screen is the answer box, and a toast that
- * arrives the moment a group is found would sit on it just as the next one is
- * being typed. Along the top instead, across, and a size smaller.
+ * On a phone, upright or on its side, there is no room to spare over the board:
+ * a toast there hid the bubbles being looked for next. So it is one line, the
+ * name alone, over the footer, which nobody needs for four seconds. What it was
+ * for is read out all the same, and written in the list of achievements.
+ *
+ * On its side it goes in the column instead: see `landscape.css`.
  */
-@media (max-width: 700px) {
+@media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
   .toast-stack {
-    top: 6.75rem;
-    bottom: auto;
     left: 0.75rem;
     right: 0.75rem;
-    gap: 0.5rem;
+    bottom: 0.4rem;
+    flex-flow: row wrap-reverse;
+    justify-content: center;
+    gap: 0.4rem;
   }
 
   .toast {
+    box-sizing: border-box;
+    height: 2rem;
     min-width: 0;
-    max-width: none;
-    padding: 0.6rem 0.8rem;
-    gap: 0.7rem;
+    max-width: 100%;
+    padding: 0 0.8rem;
+    gap: 0.5rem;
   }
 
-  .toast__icon { font-size: 1.4rem; }
-  .toast__name { font-size: 0.9rem; }
-  .toast__description { font-size: 0.72rem; }
+  .toast__icon { font-size: 1.1rem; }
+
+  .toast__name {
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  .toast__label,
+  .toast__description {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
