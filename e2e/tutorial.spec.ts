@@ -46,7 +46,11 @@ test('a first visit is walked through both gestures, then lands in the game', as
     const now = await middleOf(page, ['bee', 'ant', 'ladybug'])
     const sway = nudge === 0 ? 0 : 16 * (nudge % 2 === 0 ? 1 : -1) * Math.ceil(nudge / 2)
     await page.mouse.move(now.x + sway, now.y + sway / 2, { steps: 5 })
-    aimed = ((await page.locator('.drop-hint').textContent().catch(() => null)) ?? '').length > 0
+    if (await page.locator('.drop-hint').count() === 0) continue
+    // Still offered a moment later: the path to the group can brush past the
+    // offer, and letting go on one already withdrawn drops on nothing.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    aimed = await page.locator('.drop-hint').count() > 0
   }
   expect(aimed, 'never managed to aim at the group').toBe(true)
   await page.mouse.up()

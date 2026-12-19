@@ -27,6 +27,8 @@ export default defineConfig({
           // the board. These tests are about the game, and a click near the
           // left of the board would land on the tools instead.
           { name: 'properties-game:dev-panel', value: 'false' },
+          // The whole game, which most of them were written about.
+          { name: 'properties-game:mode', value: 'full' },
         ],
       }],
     },

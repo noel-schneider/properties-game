@@ -46,10 +46,13 @@
     font-weight: 600;
 }
 
-/* The two corners the controls live in. */
+/*
+ * The corners the controls live in. Over the answer box, or the sheets that
+ * open from them come out underneath it.
+ */
 .corner {
     position: fixed;
-    z-index: 9000;
+    z-index: 10001;
     display: flex;
     align-items: flex-start;
     gap: 0.4rem;
@@ -157,5 +160,23 @@
     .corner--bottom-left {
         bottom: 0.9rem;
         left: 0.75rem;
+    }
+}
+
+/* Under a finger: forty-four pixels, the least that can be hit without aiming. */
+@media (pointer: coarse), (max-width: 700px) {
+    .control {
+        height: 2.75rem;
+    }
+
+    .control--icon {
+        width: 2.75rem;
+    }
+}
+
+/* A phone has its own volume buttons, and the row has no room for a third. */
+@media (max-width: 700px) {
+    .volume {
+        display: none;
     }
 }

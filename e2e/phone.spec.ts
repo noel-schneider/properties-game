@@ -64,6 +64,12 @@ test('on a phone nothing lies over anything else', async ({ page }) => {
   await apart(page, '.input-container', '.corner--bottom-right > *')
   await apart(page, '.input-container', '.signature')
   await apart(page, '.corner--bottom-right > *', '.signature')
+  await apart(page, '.sheet-toggle', '.corner--bottom-right > *')
+  await apart(page, '.sheet-toggle', '.input-container')
+  await apart(page, '.sheet-toggle', '.signature')
+
+  // Big enough for a finger.
+  for (const box of await boxes(page.locator('.control'))) expect(box.height).toBeGreaterThanOrEqual(44)
 
   // Everything inside the screen, across as well as down.
   const width = page.viewportSize()!.width
@@ -127,4 +133,71 @@ test.describe('a first visit on a phone', () => {
 
     await expect(page.getByRole('region', { name: 'Tutorial' })).toContainText('all you need to know')
   })
+})
+
+test('on a phone the list of categories opens over the board, and closes', async ({ page }) => {
+  await page.goto('/')
+  await clearGame(page)
+  await page.evaluate(() => localStorage.setItem('properties-game:dev-panel', 'false'))
+  await page.reload()
+  await boardSettled(page)
+  for (const name of ['ant', 'bee', 'ladybug']) await page.locator(`.bubble[aria-label="${name}"]`).tap()
+  await page.locator('.input').fill('insect')
+  await page.getByRole('button', { name: 'Submit' }).tap()
+
+  await expect(page.locator('.sheet')).toBeHidden()
+  await page.locator('.sheet-toggle').tap()
+  await expect(page.locator('.sheet')).toBeVisible()
+  const row = (await page.locator('.sheet__row').first().boundingBox())!
+  const onTop = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x, y)?.closest('.sheet') !== null,
+    [row.x + row.width / 2, row.y + row.height / 2],
+  )
+  expect(onTop).toBe(true)
+
+  await page.getByTestId('remaining').tap()
+  await expect(page.locator('.sheet')).toBeHidden()
+})
+
+test('on a phone the question mark opens the rules, inside the screen', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'How to play' }).tap()
+  await expect(page.locator('.help__sheet')).toBeVisible()
+  const box = (await page.locator('.help__sheet').boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+
+  await page.getByRole('button', { name: 'How to play' }).tap()
+  await expect(page.locator('.help__sheet')).toBeHidden()
+})
+
+test.describe('on its side', () => {
+  for (const [width, height] of [[844, 390], [667, 375], [740, 360]]) {
+    test(`nothing lies over anything else at ${width} by ${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto('/')
+      await clearGame(page)
+      await page.evaluate(() => localStorage.setItem('properties-game:dev-panel', 'false'))
+      await page.reload()
+      await boardSettled(page)
+      await page.evaluate(() => document.fonts.ready)
+      for (const name of ['ant', 'bee', 'ladybug']) await page.locator(`.bubble[aria-label="${name}"]`).tap()
+      await page.locator('.input').fill('insect')
+      await page.getByRole('button', { name: 'Submit' }).tap()
+      await expect(page.getByTestId('found')).toHaveText('1')
+      for (const name of ['key', 'coin', 'watch']) await page.locator(`.bubble[aria-label="${name}"]`).tap()
+      await expect(page.locator('.input')).toBeVisible()
+
+      const pieces = ['.graph', '.scoreboard__item', '.corner--top-right > *', '.input-container', '.sheet-toggle', '.corner--bottom-right > *']
+      for (let i = 0; i < pieces.length; i++) {
+        for (let j = i + 1; j < pieces.length; j++) await apart(page, pieces[i], pieces[j])
+        for (const box of await boxes(page.locator(pieces[i]))) {
+          expect(box.x, pieces[i]).toBeGreaterThanOrEqual(0)
+          expect(box.y, pieces[i]).toBeGreaterThanOrEqual(0)
+          expect(box.x + box.width, pieces[i]).toBeLessThanOrEqual(width)
+          expect(box.y + box.height, pieces[i]).toBeLessThanOrEqual(height)
+        }
+      }
+    })
+  }
 })

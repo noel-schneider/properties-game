@@ -34,20 +34,24 @@ export const LANDSCAPE: Frame = { width: VIEW_WIDTH, height: VIEW_HEIGHT };
  */
 export const PORTRAIT: Frame = { width: 700, height: 1020 };
 
+/** And on its side, beside a column of controls: see `landscape.css`. */
+export const SIDEWAYS: Frame = { width: 1100, height: 650 };
+
 const UPRIGHT_PHONE = '(max-width: 700px) and (orientation: portrait)';
+const SIDEWAYS_PHONE = '(max-height: 500px) and (orientation: landscape)';
 
 /** Which frame the screen wants, and the other one if the phone is turned. */
 export function useFrame(portrait: Frame = PORTRAIT): Frame {
-    const query = () => window.matchMedia?.(UPRIGHT_PHONE);
-    const [upright, setUpright] = useState(() => query()?.matches ?? false);
+    const matches = (query: string) => window.matchMedia?.(query)?.matches ?? false;
+    const held = (): 'upright' | 'sideways' | 'flat' => (matches(UPRIGHT_PHONE) ? 'upright' : matches(SIDEWAYS_PHONE) ? 'sideways' : 'flat');
+    const [way, setWay] = useState(held);
     useEffect(() => {
-        const list = query();
-        if (!list) return;
-        const changed = () => setUpright(list.matches);
-        list.addEventListener?.('change', changed);
-        return () => list.removeEventListener?.('change', changed);
+        const lists = [UPRIGHT_PHONE, SIDEWAYS_PHONE].map((query) => window.matchMedia?.(query));
+        const changed = () => setWay(held());
+        for (const list of lists) list?.addEventListener?.('change', changed);
+        return () => { for (const list of lists) list?.removeEventListener?.('change', changed); };
     }, []);
-    return upright ? portrait : LANDSCAPE;
+    return { upright: portrait, sideways: SIDEWAYS, flat: LANDSCAPE }[way];
 }
 
 /**

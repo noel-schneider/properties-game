@@ -1,0 +1,158 @@
+/*
+ * A phone on its side: wide, and barely taller than four bubbles.
+ *
+ * Nothing can be stacked above or below the board here, which is what both
+ * the desktop and the upright layouts do, and they ended up on top of one
+ * another. The board takes the left and everything else a column on the right.
+ *
+ * Imported after every component, since it has the last word on all of them.
+ * The same condition is written out in `useBubbleLayout.ts`, which draws the
+ * board in a frame to match.
+ */
+@media (max-height: 500px) and (orientation: landscape) {
+    :root {
+        --side: 18.5rem;
+    }
+
+    .scoreboard {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: calc(100% - var(--side));
+        box-sizing: border-box;
+        gap: 1.25rem;
+        padding: 0.5rem 0.75rem 0;
+        font-size: 0.72rem;
+        white-space: nowrap;
+    }
+
+    .graph,
+    body:not(.dev-panel-open) .scoreboard ~ .graph {
+        position: absolute;
+        top: 2rem;
+        left: 0;
+        width: calc(100% - var(--side));
+        height: calc(100dvh - 2.25rem);
+        margin-left: 0;
+        touch-action: none;
+        /* The ring of a bubble against the edge reaches a little past it. */
+        overflow: visible;
+    }
+
+    .corner--top-right {
+        top: 0.5rem;
+        right: 0.5rem;
+        width: calc(var(--side) - 1rem);
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .corner--bottom-right {
+        right: 0.5rem;
+        bottom: 0.5rem;
+    }
+
+    /* The end screen carries the same two links. */
+    .corner--bottom-left,
+    .press-enter-wrapper,
+    .volume {
+        display: none;
+    }
+
+    .input-container {
+        top: auto;
+        right: 0.5rem;
+        bottom: 3.75rem;
+        width: calc(var(--side) - 1rem);
+        transform: none;
+    }
+
+    /* Side by side in the column, in the longer of the two languages. */
+    .sheet-toggle,
+    .corner--bottom-right .panel > .control {
+        padding: 0 0.55rem;
+        font-size: 0.78rem;
+        white-space: nowrap;
+    }
+
+    .sheet-toggle {
+        left: calc(100% - var(--side) + 0.5rem);
+        bottom: 0.5rem;
+    }
+
+    .sheet--open {
+        left: auto;
+        right: 0.5rem;
+        bottom: 3.75rem;
+        max-height: calc(100dvh - 5.5rem);
+    }
+
+    .help__sheet {
+        top: 0.5rem;
+        left: 0.5rem;
+        right: var(--side);
+        max-height: calc(100dvh - 1rem);
+    }
+
+    .toast-stack {
+        top: auto;
+        bottom: 0.5rem;
+        left: 0.5rem;
+        right: auto;
+    }
+
+    .sound-note,
+    .support {
+        top: 2.25rem;
+        left: calc((100% - var(--side)) / 2);
+        right: auto;
+        transform: translateX(-50%);
+        animation: none;
+    }
+
+    .support {
+        max-width: calc(100% - var(--side) - 1rem);
+        box-sizing: border-box;
+        width: max-content;
+    }
+
+    .tutorial {
+        position: absolute;
+        top: 3.75rem;
+        right: 0.5rem;
+        left: auto;
+        width: calc(var(--side) - 1rem);
+        margin: 0;
+        padding: 0.6rem 0.8rem;
+        gap: 0.35rem;
+        transform: none;
+    }
+
+    .tutorial__says {
+        font-size: 0.82rem;
+        line-height: 1.35;
+    }
+
+    .tutorial ~ .graph {
+        top: 0.5rem;
+        height: calc(100dvh - 1rem);
+    }
+
+    .tutorial ~ .input-container {
+        bottom: 0.25rem;
+        gap: 0;
+    }
+
+    .summary__card {
+        box-sizing: border-box;
+        width: min(44rem, 100%);
+        max-height: calc(100dvh - 1rem);
+        padding: 0.9rem 1.5rem;
+        overflow-y: auto;
+    }
+
+    .summary__title,
+    .summary__figures {
+        margin-bottom: 0.7rem;
+    }
+}

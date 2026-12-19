@@ -46,7 +46,7 @@
 
 @media (max-width: 700px) and (orientation: portrait) {
   .tutorial + .graph {
-    height: calc(100dvh - 27rem);
+    height: calc(100dvh - 27.75rem);
   }
 }
 

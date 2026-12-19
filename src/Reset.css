@@ -64,3 +64,17 @@
 .reset__button--danger:hover {
     background: var(--danger-hover);
 }
+
+/* The other length of game, set apart from the question above it. */
+.reset__other {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 1.2rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--ink-soft);
+}

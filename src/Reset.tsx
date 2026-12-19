@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import './Reset.css'
 import { useTranslator } from './i18n'
+import type { Mode } from './mode'
 
 interface ResetProps {
     onReset: () => void;
+    /** The length being played, and the way over to the other one. */
+    mode?: Mode;
+    onSwitch?: (mode: Mode) => void;
 }
 
 /**
@@ -13,7 +18,7 @@ interface ResetProps {
  * not be enough — and the confirmation says what goes and what stays rather
  * than asking "are you sure?".
  */
-function Reset({ onReset }: ResetProps) {
+function Reset({ onReset, mode = 'full', onSwitch }: ResetProps) {
     const { t } = useTranslator();
     const [asking, setAsking] = useState(false);
 
@@ -38,7 +43,9 @@ function Reset({ onReset }: ResetProps) {
                 ↺
             </button>
 
-            {asking && (
+            {/* On the body: the corner it is opened from sits under the answer
+                box, and would keep the question under it as well. */}
+            {asking && createPortal(
                 <div className="reset" role="dialog" aria-modal="true" aria-label={t('reset.open')}>
                     <div className="reset__card">
                         <h2 className="reset__title">{t('reset.title')}</h2>
@@ -62,8 +69,25 @@ function Reset({ onReset }: ResetProps) {
                                 {t('reset.confirm')}
                             </button>
                         </div>
+                        {/* Nothing is lost this way: each length has its own save. */}
+                        {onSwitch && (
+                            <p className="reset__other">
+                                {t(mode === 'short' ? 'mode.aboutFull' : 'mode.aboutShort')}
+                                <button
+                                    type="button"
+                                    className="reset__button"
+                                    onClick={() => {
+                                        setAsking(false);
+                                        onSwitch(mode === 'short' ? 'full' : 'short');
+                                    }}
+                                >
+                                    {t(mode === 'short' ? 'mode.toFull' : 'mode.toShort')}
+                                </button>
+                            </p>
+                        )}
                     </div>
-                </div>
+                </div>,
+                document.body,
             )}
         </>
     );

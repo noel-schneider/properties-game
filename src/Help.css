@@ -204,3 +204,16 @@
     color: var(--accent);
     font-size: 0.95rem;
 }
+
+/* From edge to edge on a phone: hung off the question mark, it left the screen. */
+@media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
+    .help__sheet {
+        position: fixed;
+        top: 4rem;
+        left: 0.75rem;
+        right: 0.75rem;
+        width: auto;
+        max-height: calc(100dvh - 5rem);
+        overflow-y: auto;
+    }
+}

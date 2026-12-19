@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp } from './test-utils'
 import Help, { LESSONS } from './Help'
-import { SKIP_KEY } from './greeting'
+import { FORGOTTEN_AFTER, SEEN_KEY, SKIP_KEY } from './greeting'
 
 afterEach(() => localStorage.clear());
 
@@ -30,14 +30,37 @@ test('it goes when it is dismissed', async () => {
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-test('and comes back on the next visit', () => {
-  // Nothing is remembered between visits: somebody coming back after a week
-  // has forgotten the gestures too, and the way past is one click.
+test('once dismissed, it does not come back on the next visit', async () => {
+  const user = userEvent.setup();
+  const { unmount } = renderApp(<Help />);
+  await user.click(screen.getByRole('button', { name: /got it/i }));
+  unmount();
+
+  renderApp(<Help />);
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('left without being dismissed, it is still owed', () => {
   const { unmount } = renderApp(<Help />);
   unmount();
 
   renderApp(<Help />);
   expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+test('after a month away the gestures are worth going over again', () => {
+  localStorage.setItem(SEEN_KEY, String(Date.now() - FORGOTTEN_AFTER - 1000));
+  renderApp(<Help />);
+
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+test('the tutorial counts as having been shown them', () => {
+  const { unmount } = renderApp(<Help greet={false} />);
+  unmount();
+
+  renderApp(<Help />);
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 test('the welcome does not count the lessons for itself', () => {

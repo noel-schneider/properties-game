@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import './Help.css'
-import { skipIntro } from './greeting'
+import { markSeen, rulesDue } from './greeting'
 import { useTranslator } from './i18n'
 import type { UiKey } from './i18n'
 
@@ -116,11 +117,20 @@ interface HelpProps {
 
 function Help({ greet = true }: HelpProps) {
     const { t } = useTranslator();
-    // Shown on arrival, every visit: five gestures the board cannot announce on
-    // its own. Nothing is remembered between visits — somebody coming back
-    // after a week has forgotten them too, and the way past is one click.
-    const [greeting, setGreeting] = useState(() => greet && !skipIntro());
+    // Shown on arrival when it has been a while, or never: five gestures the
+    // board cannot announce on its own.
+    const [greeting, setGreeting] = useState(() => greet && rulesDue());
     const [open, setOpen] = useState(false);
+    const root = useRef<HTMLDivElement>(null);
+    // Whether it was open when the button was pressed. A tap gives the button
+    // focus before it clicks it, so the focus opened the panel and the click
+    // shut it again: on a phone the question mark did nothing at all.
+    const openWhenPressed = useRef<boolean | null>(null);
+
+    // Not while the card is still up: closing the tab on it is not reading it.
+    useEffect(() => {
+        if (!greeting) markSeen();
+    }, [greeting]);
 
     const done = () => {
         setGreeting(false);
@@ -137,8 +147,16 @@ function Help({ greet = true }: HelpProps) {
             if (greeting) done();
             else setOpen(false);
         };
+        // A finger has no way of leaving, so a touch anywhere else is how.
+        const onPointerDown = (event: PointerEvent) => {
+            if (!root.current?.contains(event.target as Node)) setOpen(false);
+        };
         document.addEventListener('keydown', onKeyDown);
-        return () => document.removeEventListener('keydown', onKeyDown);
+        document.addEventListener('pointerdown', onPointerDown);
+        return () => {
+            document.removeEventListener('keydown', onKeyDown);
+            document.removeEventListener('pointerdown', onPointerDown);
+        };
     }, [open, greeting]);
 
     const lessons = (
@@ -163,7 +181,7 @@ function Help({ greet = true }: HelpProps) {
               * by accident. Afterwards the same lessons live in that corner for
               * the rest of the game.
               */}
-            {greeting && (
+            {greeting && createPortal(
                 <div className="greeting" role="dialog" aria-modal="true" aria-label={t('help.open')}>
                     <div className="greeting__card">
                         <p className="greeting__welcome">{t('help.welcome')}</p>
@@ -172,20 +190,31 @@ function Help({ greet = true }: HelpProps) {
                             {t('help.start')}
                         </button>
                     </div>
-                </div>
+                </div>,
+                // Out of the corner, which sits under the answer box and kept
+                // this card under it too: on a phone the box covered the button.
+                document.body,
             )}
 
             <div
                 className="help"
-                onPointerEnter={() => { if (!greeting) setOpen(true); }}
-                onPointerLeave={() => { if (!greeting) setOpen(false); }}
+                ref={root}
+                // A finger enters and leaves with every tap, which says nothing.
+                onPointerEnter={(event) => { if (!greeting && event.pointerType !== 'touch') setOpen(true); }}
+                onPointerLeave={(event) => { if (!greeting && event.pointerType !== 'touch') setOpen(false); }}
             >
                 <button
                     type="button"
                     className={open && !greeting ? 'control control--icon control--on' : 'control control--icon'}
                     aria-label={t('help.open')}
                     aria-expanded={open && !greeting}
-                    onClick={() => (greeting ? done() : setOpen((shown) => !shown))}
+                    onPointerDown={() => { openWhenPressed.current = open; }}
+                    onClick={() => {
+                        const wasOpen = openWhenPressed.current ?? open;
+                        openWhenPressed.current = null;
+                        if (greeting) done();
+                        else setOpen(!wasOpen);
+                    }}
                     onFocus={() => { if (!greeting) setOpen(true); }}
                 >
                     <span aria-hidden="true">?</span>

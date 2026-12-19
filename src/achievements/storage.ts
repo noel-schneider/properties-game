@@ -1,6 +1,7 @@
 import { CATALOGUE } from './catalogue'
 import { emptyLifetime } from './progress'
 import type { Lifetime } from './types'
+import type { Mode } from '../mode'
 
 export const STORAGE_KEY = 'properties-game:achievements';
 
@@ -165,6 +166,14 @@ export function saveMuted(muted: boolean): void {
  */
 export const RUN_KEY = 'properties-game:run';
 
+/**
+ * Where a game of this length is kept. The whole game keeps the keys it always
+ * had, so one under way before there was a short one is still there.
+ */
+function keyFor(key: string, mode: Mode): string {
+    return mode === 'full' ? key : `${key}:${mode}`;
+}
+
 export interface RunTally {
     boards: number;
     correct: number;
@@ -176,11 +185,11 @@ export function emptyRunStats(): RunTally {
     return { boards: 0, correct: 0, wrong: 0, bestStreak: 0 };
 }
 
-export function loadRunStats(): RunTally {
+export function loadRunStats(mode: Mode = 'full'): RunTally {
     let raw: string | null = null;
 
     try {
-        raw = localStorage.getItem(RUN_KEY);
+        raw = localStorage.getItem(keyFor(RUN_KEY, mode));
     } catch {
         return emptyRunStats();
     }
@@ -201,9 +210,9 @@ export function loadRunStats(): RunTally {
     }
 }
 
-export function saveRunStats(tally: RunTally): void {
+export function saveRunStats(tally: RunTally, mode: Mode = 'full'): void {
     try {
-        localStorage.setItem(RUN_KEY, JSON.stringify(tally));
+        localStorage.setItem(keyFor(RUN_KEY, mode), JSON.stringify(tally));
     } catch {
         // As above: a tally is not worth a crash.
     }
@@ -230,10 +239,10 @@ export interface FoundGroup {
  */
 export const BOARD_KEY = 'properties-game:board';
 
-export function loadBoard(): string[] {
+export function loadBoard(mode: Mode = 'full'): string[] {
     let raw: string | null = null;
     try {
-        raw = localStorage.getItem(BOARD_KEY);
+        raw = localStorage.getItem(keyFor(BOARD_KEY, mode));
     } catch {
         return [];
     }
@@ -249,18 +258,18 @@ export function loadBoard(): string[] {
     }
 }
 
-export function saveBoard(board: string[]): void {
+export function saveBoard(board: string[], mode: Mode = 'full'): void {
     try {
-        localStorage.setItem(BOARD_KEY, JSON.stringify(board));
+        localStorage.setItem(keyFor(BOARD_KEY, mode), JSON.stringify(board));
     } catch {
         // A board that cannot be remembered is dealt again, as it used to be.
     }
 }
 
-export function loadFound(): FoundGroup[] {
+export function loadFound(mode: Mode = 'full'): FoundGroup[] {
     let raw: string | null = null;
     try {
-        raw = localStorage.getItem(FOUND_KEY);
+        raw = localStorage.getItem(keyFor(FOUND_KEY, mode));
     } catch {
         return [];
     }
@@ -282,9 +291,9 @@ export function loadFound(): FoundGroup[] {
     }
 }
 
-export function saveFound(found: FoundGroup[]): void {
+export function saveFound(found: FoundGroup[], mode: Mode = 'full'): void {
     try {
-        localStorage.setItem(FOUND_KEY, JSON.stringify(found));
+        localStorage.setItem(keyFor(FOUND_KEY, mode), JSON.stringify(found));
     } catch {
         // As elsewhere: losing a record is a lost reward, not a crash.
     }

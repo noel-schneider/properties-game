@@ -22,6 +22,7 @@ import MusicToggle from "./MusicToggle";
 import MusicVolume from "./MusicVolume";
 import Panel from "./achievements/Panel";
 import Toast from "./achievements/Toast";
+import "./landscape.css";
 import { emptyLifetime, emptyProgress, recordEvent } from "./achievements";
 import { playFoundNote, playReadyTick, playUnlockChime } from "./achievements/chime";
 import {
@@ -48,6 +49,8 @@ import { loadAsked, saveAsked, worthAsking } from "./supporting";
 import { isExactLabel } from "./guess";
 import { resolveGuess } from "./round";
 import { canJoin, joinGroup } from "./join";
+import { SHORT_GOAL, clearIfWon, loadMode, saveMode } from "./mode";
+import type { Mode } from "./mode";
 import { useTranslator } from "./i18n";
 import type { Achievement, GameEvent, Progress } from "./achievements";
 import type { Solution } from "./hand";
@@ -78,15 +81,39 @@ interface AppProps {
     playReady?: () => void;
 }
 
-function App({
+/**
+ * The game, at whichever length is being played.
+ *
+ * Keyed on the length, so changing it opens the other save from the top rather
+ * than carrying one game's board into the other.
+ */
+function App(props: AppProps) {
+    const [mode, setMode] = useState(loadMode);
+    const play = (next: Mode) => {
+        clearIfWon(next);
+        saveMode(next);
+        setMode(next);
+    };
+
+    return <Game key={mode} {...props} mode={mode} onPlay={play} />;
+}
+
+interface GameProps extends AppProps {
+    mode: Mode;
+    onPlay: (mode: Mode) => void;
+}
+
+function Game({
+    mode,
+    onPlay,
     playChime = playUnlockChime,
     playFound = playFoundNote,
     playReady = playReadyTick,
-}: AppProps) {
+}: GameProps) {
 
     const { wordings } = useTranslator();
     const [lifetimeAtStart] = useState(loadLifetime);
-    const [found, setFound] = useState<Solution[]>(loadFound);
+    const [found, setFound] = useState<Solution[]>(() => loadFound(mode));
 
     // A first visit is walked through the two gestures before the game. The
     // rules card is not shown on that visit as well: two lessons back to back,
@@ -105,10 +132,10 @@ function App({
         // dealt is drawn at random around what has been found, so rebuilding
         // it handed back a different set of concepts every time — and somebody
         // stuck on a hard board could refresh their way out of it.
-        const kept = loadBoard().filter((name) => byName.has(name));
-        if (kept.length > 0) return mend(kept, pool, loadFound());
+        const kept = loadBoard(mode).filter((name) => byName.has(name));
+        if (kept.length > 0) return mend(kept, pool, loadFound(mode));
 
-        const stored = loadFound();
+        const stored = loadFound(mode);
         return stored.length > 0
             ? refill([...new Set(stored.flatMap((g) => g.concepts))], pool, stored, waysWanted())
             : openingBoard(pool, waysWanted());
@@ -116,7 +143,7 @@ function App({
 
     // Saved wherever it changes, rather than at each of the places that change
     // it: a deal, a drop, starting over, and the dev bench.
-    useEffect(() => saveBoard(board), [board]);
+    useEffect(() => saveBoard(board, mode), [board, mode]);
 
     const [selected, setSelected] = useState<string[]>([]);
     const [feedback, setFeedback] = useState<Feedback>('none');
@@ -247,15 +274,15 @@ function App({
         setBoard(next);
     };
 
-    const tally = useRef<RunTally>(loadRunStats());
+    const tally = useRef<RunTally>(loadRunStats(mode));
     if (tally.current.boards === 0) {
         tally.current = { ...tally.current, boards: 1 };
-        saveRunStats(tally.current);
+        saveRunStats(tally.current, mode);
     }
 
     const bumpTally = (change: Partial<RunTally>) => {
         tally.current = { ...tally.current, ...change };
-        saveRunStats(tally.current);
+        saveRunStats(tally.current, mode);
     };
 
     const toggleMute = () => {
@@ -375,7 +402,7 @@ function App({
         setSelected([]);
         setFeedback('correct');
         setFound(outcome.found);
-        saveFound(outcome.found);
+        saveFound(outcome.found, mode);
 
         // Finished concepts stay on the board, small and faded; fresh ones come
         // in beside them so there is always something left to work on.
@@ -420,7 +447,7 @@ function App({
         setSelected([]);
         setFeedback('correct');
         setFound(next);
-        saveFound(next);
+        saveFound(next, mode);
         deal(board, next);
     };
 
@@ -443,9 +470,13 @@ function App({
     };
 
     const playAgain = () => {
-        const kept = { ...emptyLifetime(), unlocked: progress.current!.lifetime.unlocked };
+        // Starting the whole game over starts its counts over with it. A short
+        // one is a dozen finds: what they add up to has to carry from one to
+        // the next, or finding twenty categories could never be reached.
+        const { lifetime } = progress.current!;
+        const kept = mode === 'short' ? lifetime : { ...emptyLifetime(), unlocked: lifetime.unlocked };
         saveLifetime(kept);
-        saveFound([]);
+        saveFound([], mode);
 
         const fresh = openingBoard(pool, waysWanted());
         progress.current = recordEvent(emptyProgress(kept), {
@@ -455,7 +486,7 @@ function App({
         }).progress;
 
         tally.current = { ...emptyRunStats(), boards: 1 };
-        saveRunStats(tally.current);
+        saveRunStats(tally.current, mode);
         setFound([]);
         setBoard(fresh);
         setSelected([]);
@@ -506,12 +537,17 @@ function App({
         if (pair) setHinted(pair);
     };
 
+    // How much of this game is behind the player, from nothing to all of it.
+    const risen = mode === 'short'
+        ? Math.min(1, countFinds(found) / SHORT_GOAL)
+        : finishedCount / pool.length;
+
     // The orchestra grows with the game: one more part every twenty concepts
-    // finished, up to five. Set here rather than inside the player, which has
-    // no idea what a concept is.
+    // finished, up to five, and as many over the course of a short one. Set
+    // here rather than inside the player, which has no idea what a concept is.
     useEffect(() => {
-        setAmbientLayers(forcedLayers ?? layersFor(finishedCount));
-    }, [finishedCount, forcedLayers]);
+        setAmbientLayers(forcedLayers ?? layersFor(Math.floor(risen * pool.length)));
+    }, [risen, forcedLayers]);
 
     // Walks the pool once, so it is worked out when something is found rather
     // than on every frame the board settles through.
@@ -521,10 +557,13 @@ function App({
     // a category already found, and there are fourteen such moves waiting at
     // the moment the last trio goes.
     const exhausted = isExhausted(pool, found);
+    const finds = countFinds(found);
+    const won = mode === 'short' ? finds >= SHORT_GOAL : exhausted;
+    const doneFor = won && !dismissedEnd;
 
   return (
       <>
-          <Sky risen={finishedCount / pool.length} />
+          <Sky risen={risen} />
           {/* Every tool in one column, folded away in a built game, imports
               and all. */}
           {import.meta.env.DEV && (
@@ -565,7 +604,7 @@ function App({
                       setSelected([]);
                       setFeedback('none');
                       setFound(groups);
-                      saveFound(groups);
+                      saveFound(groups, mode);
                       setBoard(next);
                   }}
               />
@@ -588,7 +627,7 @@ function App({
           {!touring && <SoundNote muted={muted} />}
           {!touring && (
               <>
-                  <Scoreboard finds={countFinds(found)} finished={finishedCount} total={pool.length} remaining={left} />
+                  <Scoreboard finds={finds} goal={mode === 'short' ? SHORT_GOAL : undefined} finished={finishedCount} total={pool.length} remaining={left} />
                   <PropertySheet rows={namedSoFar} />
               </>
           )}
@@ -598,7 +637,7 @@ function App({
               {!touring && <Hint available={left > 0} urging={stuck} onAsk={askForHint} />}
               <Help greet={!touredThisVisit} />
               <LanguageToggle />
-              {!touring && <Reset onReset={playAgain} />}
+              {!touring && <Reset onReset={playAgain} mode={mode} onSwitch={onPlay} />}
               <SoundToggle muted={muted} onToggle={toggleMute} />
               <MusicToggle playing={music} onToggle={toggleMusic} />
               <MusicVolume level={musicVolume} playing={music} onChange={changeMusicVolume} />
@@ -619,12 +658,13 @@ function App({
               <Panel unlocked={unlocked} onForget={forgetAchievements} />
           </div>
           )}
-          {!touring && worthAsking({ finds: countFinds(found), asked: askedForSupport }) && (
+          {!touring && worthAsking({ finds, asked: askedForSupport }) && (
               <SupportInvite onDismiss={() => { saveAsked(); setAskedForSupport(true); }} />
           )}
           <Toast unlocked={announcing} onDismiss={dismissAnnouncement} />
-          {exhausted && !dismissedEnd && (
+          {doneFor && (
               <Summary
+                  mode={mode}
                   stats={{
                       categories: found.length,
                       boards: tally.current.boards,
@@ -635,7 +675,7 @@ function App({
                       totalAchievements: CATALOGUE.length,
                   }}
                   onPlayAgain={playAgain}
-                  onKeepPlaying={() => setDismissedEnd(true)}
+                  onKeepPlaying={() => (mode === 'short' ? onPlay('full') : setDismissedEnd(true))}
               />
           )}
       </>

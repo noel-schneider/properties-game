@@ -1,5 +1,6 @@
 import './Summary.css'
 import { useTranslator } from './i18n'
+import type { Mode } from './mode'
 import { SUPPORT_URL } from './supporting'
 
 export interface RunStats {
@@ -14,7 +15,10 @@ export interface RunStats {
 
 interface SummaryProps {
     stats: RunStats;
+    /** Which length of game has just ended. */
+    mode?: Mode;
     onPlayAgain: () => void;
+    /** On with the finished game, or over to the whole one from a short one. */
     onKeepPlaying: () => void;
 }
 
@@ -27,14 +31,15 @@ function Figure({ label, value }: { label: string; value: string }) {
     );
 }
 
-function Summary({ stats, onPlayAgain, onKeepPlaying }: SummaryProps) {
+function Summary({ stats, mode = 'full', onPlayAgain, onKeepPlaying }: SummaryProps) {
     const { t } = useTranslator();
+    const short = mode === 'short';
 
     return (
         <div className="summary" role="dialog" aria-modal="true" aria-label={t('summary.eyebrow')}>
             <div className="summary__card">
                 <p className="summary__eyebrow">{t('summary.eyebrow')}</p>
-                <h2 className="summary__title">{t('summary.title')}</h2>
+                <h2 className="summary__title">{t(short ? 'summary.shortTitle' : 'summary.title')}</h2>
 
                 <div className="summary__figures">
                     <Figure label={t('summary.categories')} value={String(stats.categories)} />
@@ -62,10 +67,10 @@ function Summary({ stats, onPlayAgain, onKeepPlaying }: SummaryProps) {
                         {t('summary.playAgain')}
                     </button>
                     <button type="button" className="summary__button" onClick={onKeepPlaying}>
-                        {t('summary.keepPlaying')}
+                        {t(short ? 'mode.toFull' : 'summary.keepPlaying')}
                     </button>
                 </div>
-                <p className="summary__note">{t('summary.note')}</p>
+                <p className="summary__note">{t(short ? 'summary.shortNote' : 'summary.note')}</p>
             </div>
         </div>
     );

@@ -22,6 +22,7 @@ export async function clearGame(page: Page) {
   await page.evaluate((board) => {
     localStorage.clear()
     localStorage.setItem('properties-game:skip-intro', 'true')
+    localStorage.setItem('properties-game:mode', 'full')
     // The board the game would deal is dealt at random, so a test that
     // reasons about what is on screen would reason about something different
     // on every run — which is how this suite started retrying. The game
