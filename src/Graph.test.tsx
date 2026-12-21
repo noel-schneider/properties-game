@@ -405,3 +405,89 @@ describe('telling a click from a drag', () => {
     expect(gesture(60)).toEqual([]);
   });
 })
+
+/**
+ * The board drifts for a few seconds after every find, so the click at the
+ * end of a tap can land on whatever has moved in under the finger. What was
+ * pressed is what the player chose.
+ */
+describe('a bubble that moves under a press', () => {
+  function board() {
+    const picked: string[] = [];
+    const cleared = vi.fn();
+    renderApp(
+      <Graph concepts={concepts} selected={[]} found={[]} onToggle={(n) => picked.push(n)} onClear={cleared} />,
+    );
+    runFrames(600);
+    return { picked, cleared, svg: document.querySelector('.graph')! };
+  }
+
+  function press(travel = 0) {
+    const bubble = screen.getByLabelText('concept-0');
+    fireEvent.pointerDown(bubble, { button: 0, clientX: 500, clientY: 300 });
+    if (travel > 0) fireEvent.pointerMove(bubble, { clientX: 500 + travel, clientY: 300 });
+    fireEvent.pointerUp(bubble, { clientX: 500 + travel, clientY: 300 });
+  }
+
+  test('is picked all the same, and the selection is left alone', () => {
+    const { picked, cleared, svg } = board();
+    press();
+    fireEvent.click(svg);
+
+    expect(picked).toEqual(['concept-0']);
+    expect(cleared).not.toHaveBeenCalled();
+  });
+
+  test('is picked instead of the one that took its place', () => {
+    const { picked } = board();
+    press();
+    fireEvent.click(screen.getByLabelText('concept-1'));
+
+    expect(picked).toEqual(['concept-0']);
+  });
+
+  test('a drag let go of over the board neither picks nor clears', () => {
+    const { picked, cleared, svg } = board();
+    press(60);
+    fireEvent.click(svg);
+
+    expect(picked).toEqual([]);
+    expect(cleared).not.toHaveBeenCalled();
+  });
+
+  test('the next press on the empty board still clears', () => {
+    // A drag with a finger ends without a click, and must not answer for the
+    // press that comes after it.
+    const { cleared, svg } = board();
+    press(60);
+    fireEvent.pointerDown(svg, { button: 0, clientX: 20, clientY: 20 });
+    fireEvent.click(svg);
+
+    expect(cleared).toHaveBeenCalledTimes(1);
+  });
+
+  test('a second finger on the board does not end a drag', () => {
+    const found = [{ property: 'thing', concepts: ['concept-0', 'concept-1', 'concept-2'] }];
+    renderApp(<Graph concepts={concepts} selected={[]} found={found} onToggle={() => {}} />);
+    runFrames(600);
+
+    const bubble = screen.getByLabelText('concept-0');
+    const steppedBack = () => document.querySelectorAll('.bubble--aside').length;
+    fireEvent.pointerDown(bubble, { button: 0, pointerType: 'touch', clientX: 500, clientY: 300 });
+    fireEvent.pointerMove(bubble, { pointerType: 'touch', clientX: 560, clientY: 300 });
+    expect(steppedBack()).toBeGreaterThan(0);
+
+    fireEvent.pointerDown(document.querySelector('.graph')!, { button: 0, clientX: 20, clientY: 20 });
+    fireEvent.pointerUp(bubble, { pointerType: 'touch', clientX: 560, clientY: 300 });
+
+    // The first finger is still heard when it lifts.
+    expect(steppedBack()).toBe(0);
+  });
+
+  test('a click with no press before it, as a screen reader sends, still picks', () => {
+    const { picked } = board();
+    fireEvent.click(screen.getByLabelText('concept-1'));
+
+    expect(picked).toEqual(['concept-1']);
+  });
+})
