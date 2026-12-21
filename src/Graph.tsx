@@ -170,6 +170,8 @@ function capture(element: Element, pointerId: number, take: boolean): void {
 
 interface Gesture {
     index: number;
+    /** The concept pressed, which the click that follows answers for. */
+    name: string;
     /** Cancels the reveal if the press ends or turns into a drag first. */
     holding?: ReturnType<typeof setTimeout>;
     startedAt: Point;
@@ -177,6 +179,8 @@ interface Gesture {
     dragging: boolean;
     /** It travelled far enough that the player meant to drag, not to click. */
     moved: boolean;
+    /** The pointer has lifted, and only the click is still to come. */
+    released: boolean;
 }
 
 function Graph({ concepts, pool = concepts, selected, found, arriving = [], hinted = [], reveal = 'arcs', onToggle, onDropInto, onClear, upright }: GraphProps) {
@@ -325,9 +329,11 @@ function Graph({ concepts, pool = concepts, selected, found, arriving = [], hint
         const name = concepts[i].name;
         gesture.current = {
             index: i,
+            name,
             startedAt: { x: event.clientX, y: event.clientY },
             dragging: false,
             moved: false,
+            released: false,
             holding: setTimeout(() => setHovered(name), LONG_PRESS),
         };
         capture(event.currentTarget, event.pointerId, true);
@@ -380,6 +386,7 @@ function Graph({ concepts, pool = concepts, selected, found, arriving = [], hint
         const held = gesture.current;
         if (!held) return;
 
+        held.released = true;
         clearTimeout(held.holding);
         capture(event.currentTarget, event.pointerId, false);
         release(held.index);
@@ -397,12 +404,37 @@ function Graph({ concepts, pool = concepts, selected, found, arriving = [], hint
         }
     };
 
-    // The click arrives after the pointer is released, which is where a drag
-    // gets told apart from a tap: a gesture that travelled selects nothing.
+    /**
+     * A click on a bubble with no press before it: a screen reader's. One that
+     * ends a press is settled by the board, below.
+     */
     const onClick = (name: string) => () => {
-        const dragged = gesture.current?.moved ?? false;
+        if (gesture.current === null) onToggle(name);
+    };
+
+    /**
+     * Every click on the board comes through here.
+     *
+     * The one that ends a press answers for the bubble that was pressed, and
+     * not for what it lands on. The board drifts for a few seconds after a
+     * find, and a bubble that moved away before the finger lifted used to pass
+     * the click to its neighbour, or to the empty board, which threw the
+     * selection away. It is also where a drag gets told apart from a tap: a
+     * gesture that travelled selects nothing.
+     */
+    const onBoardClick = (event: React.MouseEvent<SVGSVGElement>) => {
+        const held = gesture.current;
         gesture.current = null;
-        if (!dragged) onToggle(name);
+
+        if (held) {
+            if (!held.moved) onToggle(held.name);
+            return;
+        }
+
+        // Only a click on the board itself. Every click on a bubble bubbles up
+        // to here on its way out, and acting on those would undo each pick
+        // with its own event.
+        if (event.target === event.currentTarget) onClear?.();
     };
 
     const at = (name: string): Point => points[index.get(name) ?? -1] ?? { x: 0, y: 0 };
@@ -557,12 +589,13 @@ function Graph({ concepts, pool = concepts, selected, found, arriving = [], hint
             aria-label={t('graph.label')}
             data-idle={String(idle)}
             onPointerMove={stirred}
-            onClick={(event) => {
-                // Only a click on the board itself. Every click on a bubble
-                // bubbles up to here on its way out, and acting on those would
-                // undo each pick with its own event.
-                if (event.target === event.currentTarget) onClear?.();
+            // Before any bubble hears of it: a drag with a finger ends without
+            // a click, and must not answer for the press that comes next.
+            // One still held is left alone: that is a second finger landing.
+            onPointerDownCapture={() => {
+                if (gesture.current?.released) gesture.current = null;
             }}
+            onClick={onBoardClick}
         >
             <defs>
                 {/* Warm, where the water behind the board is cold: a group
